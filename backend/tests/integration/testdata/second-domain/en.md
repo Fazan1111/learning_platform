@@ -1,0 +1,3 @@
+## Test lesson
+
+Synthetic curriculum

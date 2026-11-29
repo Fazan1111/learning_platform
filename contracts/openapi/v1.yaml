@@ -1,0 +1,1422 @@
+---
+openapi: 3.1.0
+info:
+  title: AIPath HTTP API
+  version: 0.3.0
+  description: Health, public learning, and browser authentication operations.
+security:
+- browserSession: []
+paths:
+  "/health/live":
+    get:
+      operationId: readLiveness
+      security: []
+      responses:
+        '200':
+          description: Process is running
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ServiceLive"
+  "/health/ready":
+    get:
+      operationId: readReadiness
+      security: []
+      responses:
+        '200':
+          description: Dependencies are ready
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ServiceReady"
+        '503':
+          description: A required dependency is unavailable
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+  "/api/v1/domains":
+    get:
+      operationId: listDomains
+      security: []
+      parameters:
+      - name: locale
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - en
+          - km
+          - ms
+          - ar
+          default: en
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 10000
+          default: 1
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+      responses:
+        '200':
+          description: Published content localized for the request
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/DomainsPage"
+        '400':
+          description: Invalid catalog query
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '500':
+          description: Internal error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '503':
+          description: Catalog dependency unavailable or response limit exceeded
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+  "/api/v1/learning-paths":
+    get:
+      operationId: listLearningPaths
+      security: []
+      parameters:
+      - name: locale
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - en
+          - km
+          - ms
+          - ar
+          default: en
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 10000
+          default: 1
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+      - name: domainId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Published content localized for the request
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/LearningPathsPage"
+        '400':
+          description: Invalid catalog query
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '500':
+          description: Internal error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '503':
+          description: Catalog dependency unavailable or response limit exceeded
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+  "/api/v1/courses":
+    get:
+      operationId: listCourses
+      security: []
+      parameters:
+      - name: locale
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - en
+          - km
+          - ms
+          - ar
+          default: en
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 10000
+          default: 1
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+      - name: domainId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: pathId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: level
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - beginner
+          - intermediate
+          - advanced
+      responses:
+        '200':
+          description: Published content localized for the request
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/CoursesPage"
+        '400':
+          description: Invalid catalog query
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '500':
+          description: Internal error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '503':
+          description: Catalog dependency unavailable or response limit exceeded
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+  "/api/v1/examples":
+    get:
+      operationId: listExamples
+      security: []
+      parameters:
+      - name: locale
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - en
+          - km
+          - ms
+          - ar
+          default: en
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 10000
+          default: 1
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+      - name: type
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - text
+          - prompt
+          - code
+          - sql
+          - command
+          - external_link
+      - name: category
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 80
+      responses:
+        '200':
+          description: Published content localized for the request
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ExamplesPage"
+        '400':
+          description: Invalid catalog query
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '500':
+          description: Internal error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '503':
+          description: Catalog dependency unavailable or response limit exceeded
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+  "/api/v1/domains/{id}":
+    get:
+      operationId: getDomain
+      security: []
+      parameters:
+      - name: locale
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - en
+          - km
+          - ms
+          - ar
+          default: en
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          description: Canonical slug, stored slug alias, or UUID
+      responses:
+        '200':
+          description: Published content localized for the request
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/CatalogItem"
+        '400':
+          description: Invalid catalog query
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '404':
+          description: Published resource not found
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '500':
+          description: Internal error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '503':
+          description: Catalog dependency unavailable or response limit exceeded
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+  "/api/v1/learning-paths/{id}":
+    get:
+      operationId: getLearningPath
+      security: []
+      parameters:
+      - name: locale
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - en
+          - km
+          - ms
+          - ar
+          default: en
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          description: Canonical slug, stored slug alias, or UUID
+      responses:
+        '200':
+          description: Published content localized for the request
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/PathDetail"
+        '400':
+          description: Invalid catalog query
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '404':
+          description: Published resource not found
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '500':
+          description: Internal error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '503':
+          description: Catalog dependency unavailable or response limit exceeded
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+  "/api/v1/courses/{id}":
+    get:
+      operationId: getCourse
+      security: []
+      parameters:
+      - name: locale
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - en
+          - km
+          - ms
+          - ar
+          default: en
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          description: Canonical slug, stored slug alias, or UUID
+      responses:
+        '200':
+          description: Published content localized for the request
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/CourseDetail"
+        '400':
+          description: Invalid catalog query
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '404':
+          description: Published resource not found
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '500':
+          description: Internal error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '503':
+          description: Catalog dependency unavailable or response limit exceeded
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+  "/api/v1/lessons/{id}":
+    get:
+      operationId: getLesson
+      security: []
+      parameters:
+      - name: locale
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - en
+          - km
+          - ms
+          - ar
+          default: en
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Published content localized for the request
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/LessonDetail"
+        '400':
+          description: Invalid catalog query
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '404':
+          description: Published resource not found
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '500':
+          description: Internal error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '503':
+          description: Catalog dependency unavailable or response limit exceeded
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+  "/api/v1/auth/csrf":
+    get:
+      operationId: issueCsrfProof
+      security: []
+      responses:
+        '200':
+          description: Browser CSRF proof bound to an HttpOnly nonce cookie
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [csrfToken]
+                properties:
+                  csrfToken:
+                    type: string
+        '403':
+          "$ref": "#/components/responses/AuthError"
+  "/api/v1/auth/register":
+    post:
+      operationId: registerWithEmail
+      security: []
+      parameters:
+      - "$ref": "#/components/parameters/CsrfToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/RegisterRequest"
+      responses:
+        '204':
+          description: Registration was accepted
+        '400':
+          "$ref": "#/components/responses/AuthError"
+        '429':
+          "$ref": "#/components/responses/AuthError"
+        '503':
+          "$ref": "#/components/responses/AuthError"
+  "/api/v1/auth/verify-email":
+    post:
+      operationId: verifyEmail
+      security: []
+      parameters:
+      - "$ref": "#/components/parameters/CsrfToken"
+      requestBody:
+        "$ref": "#/components/requestBodies/PasswordToken"
+      responses:
+        '204':
+          description: Email was verified
+        '400':
+          "$ref": "#/components/responses/AuthError"
+        '429':
+          "$ref": "#/components/responses/AuthError"
+  "/api/v1/auth/resend-verification":
+    post:
+      operationId: resendVerification
+      security: []
+      parameters:
+      - "$ref": "#/components/parameters/CsrfToken"
+      requestBody:
+        "$ref": "#/components/requestBodies/Email"
+      responses:
+        '204':
+          description: Request was accepted without revealing account existence
+        '400':
+          "$ref": "#/components/responses/AuthError"
+        '429':
+          "$ref": "#/components/responses/AuthError"
+  "/api/v1/auth/login":
+    post:
+      operationId: loginWithEmail
+      security: []
+      parameters:
+      - "$ref": "#/components/parameters/CsrfToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/LoginRequest"
+      responses:
+        '200':
+          "$ref": "#/components/responses/Profile"
+        '401':
+          "$ref": "#/components/responses/AuthError"
+        '403':
+          "$ref": "#/components/responses/AuthError"
+        '429':
+          "$ref": "#/components/responses/AuthError"
+  "/api/v1/auth/forgot-password":
+    post:
+      operationId: forgotPassword
+      security: []
+      parameters:
+      - "$ref": "#/components/parameters/CsrfToken"
+      requestBody:
+        "$ref": "#/components/requestBodies/Email"
+      responses:
+        '204':
+          description: Request was accepted without revealing account existence
+        '400':
+          "$ref": "#/components/responses/AuthError"
+        '429':
+          "$ref": "#/components/responses/AuthError"
+  "/api/v1/auth/reset-password":
+    post:
+      operationId: resetPassword
+      security: []
+      parameters:
+      - "$ref": "#/components/parameters/CsrfToken"
+      requestBody:
+        "$ref": "#/components/requestBodies/PasswordToken"
+      responses:
+        '204':
+          description: Password was reset and existing sessions were revoked
+        '400':
+          "$ref": "#/components/responses/AuthError"
+        '429':
+          "$ref": "#/components/responses/AuthError"
+  "/api/v1/auth/refresh":
+    post:
+      operationId: refreshSession
+      parameters:
+      - "$ref": "#/components/parameters/CsrfToken"
+      responses:
+        '200':
+          "$ref": "#/components/responses/Profile"
+        '401':
+          "$ref": "#/components/responses/AuthError"
+        '429':
+          "$ref": "#/components/responses/AuthError"
+  "/api/v1/auth/logout":
+    post:
+      operationId: logout
+      parameters:
+      - "$ref": "#/components/parameters/CsrfToken"
+      responses:
+        '204':
+          description: Current session family was revoked and cookies were cleared
+        '429':
+          "$ref": "#/components/responses/AuthError"
+  "/api/v1/auth/reauth":
+    post:
+      operationId: reauthenticate
+      parameters:
+      - "$ref": "#/components/parameters/CsrfToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                password:
+                  type: string
+                  format: password
+                  maxLength: 1024
+      responses:
+        '204':
+          description: Current session has recent-authentication proof
+        '401':
+          "$ref": "#/components/responses/AuthError"
+        '429':
+          "$ref": "#/components/responses/AuthError"
+  "/api/v1/auth/firebase":
+    post:
+      operationId: authenticateWithFirebaseGoogle
+      security: []
+      parameters:
+      - "$ref": "#/components/parameters/CsrfToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [idToken, intent, locale]
+              properties:
+                idToken:
+                  type: string
+                  maxLength: 8192
+                  description: Short-lived Firebase ID token; never persisted by AIPath
+                intent:
+                  type: string
+                  enum: [signin, link, reauth]
+                locale:
+                  "$ref": "#/components/schemas/Locale"
+      responses:
+        '200':
+          "$ref": "#/components/responses/Profile"
+        '204':
+          description: Existing session was linked or reauthenticated
+        '401':
+          "$ref": "#/components/responses/AuthError"
+        '409':
+          "$ref": "#/components/responses/AuthError"
+        '429':
+          "$ref": "#/components/responses/AuthError"
+  "/api/v1/me":
+    get:
+      operationId: getProfile
+      responses:
+        '200':
+          "$ref": "#/components/responses/Profile"
+        '401':
+          "$ref": "#/components/responses/AuthError"
+    patch:
+      operationId: updateProfile
+      parameters:
+      - "$ref": "#/components/parameters/CsrfToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/ProfileUpdate"
+      responses:
+        '200':
+          "$ref": "#/components/responses/Profile"
+        '400':
+          "$ref": "#/components/responses/AuthError"
+        '401':
+          "$ref": "#/components/responses/AuthError"
+    delete:
+      operationId: deleteAccount
+      parameters:
+      - "$ref": "#/components/parameters/CsrfToken"
+      responses:
+        '204':
+          description: Account and user-owned records were deleted
+        '401':
+          "$ref": "#/components/responses/AuthError"
+        '403':
+          "$ref": "#/components/responses/AuthError"
+  "/api/v1/me/learning-paths":
+    get:
+      operationId: listFollowedLearningPaths
+      parameters:
+      - "$ref": "#/components/parameters/Locale"
+      - "$ref": "#/components/parameters/Page"
+      - "$ref": "#/components/parameters/Limit"
+      responses:
+        '200':
+          description: Published learning paths followed by the learner
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/FollowedPathsPage"
+        '401':
+          "$ref": "#/components/responses/AuthError"
+  "/api/v1/me/learning-paths/{id}":
+    parameters:
+    - "$ref": "#/components/parameters/ResourceId"
+    put:
+      operationId: followLearningPath
+      parameters:
+      - "$ref": "#/components/parameters/CsrfToken"
+      responses:
+        '204':
+          description: Path is followed; repeated requests are idempotent
+        '404':
+          "$ref": "#/components/responses/LearningError"
+    delete:
+      operationId: unfollowLearningPath
+      parameters:
+      - "$ref": "#/components/parameters/CsrfToken"
+      responses:
+        '204':
+          description: Path is not followed; existing learning records are retained
+  "/api/v1/me/progress":
+    get:
+      operationId: getProgressSummary
+      parameters:
+      - name: courseId
+        in: query
+        schema:
+          type: string
+          format: uuid
+      - name: pathId
+        in: query
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Server-computed progress for exactly one course or path
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ProgressSummary"
+        '400':
+          "$ref": "#/components/responses/LearningError"
+        '404':
+          "$ref": "#/components/responses/LearningError"
+  "/api/v1/me/progress/{lessonId}":
+    get:
+      operationId: getLessonState
+      parameters:
+      - "$ref": "#/components/parameters/LessonId"
+      responses:
+        '200':
+          description: Learner state for one published lesson
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/LessonState"
+        '404':
+          "$ref": "#/components/responses/LearningError"
+  "/api/v1/me/progress/{lessonId}/opened":
+    put:
+      operationId: recordLessonOpened
+      parameters:
+      - "$ref": "#/components/parameters/LessonId"
+      - "$ref": "#/components/parameters/CsrfToken"
+      responses:
+        '204':
+          description: Last-opened time was updated
+        '404':
+          "$ref": "#/components/responses/LearningError"
+  "/api/v1/me/progress/{lessonId}/completed":
+    put:
+      operationId: completeLesson
+      parameters:
+      - "$ref": "#/components/parameters/LessonId"
+      - "$ref": "#/components/parameters/CsrfToken"
+      responses:
+        '204':
+          description: Lesson is complete; original completion time is retained on repeats
+        '404':
+          "$ref": "#/components/responses/LearningError"
+  "/api/v1/me/bookmarks":
+    get:
+      operationId: listBookmarks
+      parameters:
+      - "$ref": "#/components/parameters/Locale"
+      - "$ref": "#/components/parameters/Page"
+      - "$ref": "#/components/parameters/Limit"
+      responses:
+        '200':
+          description: Published bookmarked lessons
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/BookmarksPage"
+  "/api/v1/me/bookmarks/{lessonId}":
+    parameters:
+    - "$ref": "#/components/parameters/LessonId"
+    put:
+      operationId: addBookmark
+      parameters:
+      - "$ref": "#/components/parameters/CsrfToken"
+      responses:
+        '204':
+          description: Bookmark exists; repeated requests are idempotent
+        '404':
+          "$ref": "#/components/responses/LearningError"
+    delete:
+      operationId: removeBookmark
+      parameters:
+      - "$ref": "#/components/parameters/CsrfToken"
+      responses:
+        '204':
+          description: Bookmark does not exist
+components:
+  securitySchemes:
+    browserSession:
+      type: apiKey
+      in: cookie
+      name: __Host-aipath_access
+  parameters:
+    CsrfToken:
+      name: X-CSRF-Token
+      in: header
+      required: true
+      schema:
+        type: string
+    ResourceId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    LessonId:
+      name: lessonId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    Locale:
+      name: locale
+      in: query
+      schema:
+        "$ref": "#/components/schemas/Locale"
+    Page:
+      name: page
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 10000
+        default: 1
+    Limit:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+  requestBodies:
+    Email:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [email]
+            properties:
+              email:
+                type: string
+                format: email
+                maxLength: 254
+    PasswordToken:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [token, password]
+            properties:
+              token:
+                type: string
+                maxLength: 256
+              password:
+                type: string
+                format: password
+                maxLength: 1024
+  responses:
+    AuthError:
+      description: Authentication request failed
+      content:
+        application/json:
+          schema:
+            "$ref": "#/components/schemas/ApiError"
+    Profile:
+      description: Verified learner profile; session tokens remain in HttpOnly cookies
+      content:
+        application/json:
+          schema:
+            "$ref": "#/components/schemas/Profile"
+    LearningError:
+      description: Invalid or inaccessible learning resource
+      content:
+        application/json:
+          schema:
+            "$ref": "#/components/schemas/ApiError"
+  schemas:
+    Locale:
+      type: string
+      enum: [en, km, ms, ar]
+    RegisterRequest:
+      type: object
+      required: [email, password, displayName, locale]
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        password:
+          type: string
+          format: password
+          maxLength: 1024
+        displayName:
+          type: string
+          maxLength: 100
+        locale:
+          "$ref": "#/components/schemas/Locale"
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        password:
+          type: string
+          format: password
+          maxLength: 1024
+    Profile:
+      type: object
+      required: [id, email, displayName, locale]
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        displayName:
+          type: string
+        locale:
+          "$ref": "#/components/schemas/Locale"
+    ProfileUpdate:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        displayName:
+          type: string
+          maxLength: 100
+        locale:
+          "$ref": "#/components/schemas/Locale"
+    LessonState:
+      type: object
+      required: [lessonId, bookmarked]
+      properties:
+        lessonId:
+          type: string
+          format: uuid
+        firstOpenedAt:
+          type: [string, 'null']
+          format: date-time
+        lastOpenedAt:
+          type: [string, 'null']
+          format: date-time
+        completedAt:
+          type: [string, 'null']
+          format: date-time
+        bookmarked:
+          type: boolean
+    ProgressSummary:
+      type: object
+      required: [scopeType, scopeId, completedCount, totalCount, percentage, resumeLessonId]
+      properties:
+        scopeType:
+          type: string
+          enum: [course, path]
+        scopeId:
+          type: string
+          format: uuid
+        completedCount:
+          type: integer
+          minimum: 0
+        totalCount:
+          type: integer
+          minimum: 0
+        percentage:
+          type: integer
+          minimum: 0
+          maximum: 100
+        resumeLessonId:
+          type: [string, 'null']
+          format: uuid
+    FollowedPath:
+      allOf:
+      - "$ref": "#/components/schemas/LearningPath"
+      - type: object
+        required: [followedAt]
+        properties:
+          followedAt:
+            type: string
+            format: date-time
+    Bookmark:
+      type: object
+      required: [lessonId, courseId, slug, title, summary, resolvedLocale, createdAt]
+      properties:
+        lessonId:
+          type: string
+          format: uuid
+        courseId:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        title:
+          type: string
+        summary:
+          type: string
+        resolvedLocale:
+          "$ref": "#/components/schemas/Locale"
+        createdAt:
+          type: string
+          format: date-time
+    FollowedPathsPage:
+      type: object
+      required: [items, page, limit, hasMore]
+      properties:
+        items:
+          type: array
+          items:
+            "$ref": "#/components/schemas/FollowedPath"
+        page:
+          type: integer
+        limit:
+          type: integer
+        hasMore:
+          type: boolean
+    BookmarksPage:
+      type: object
+      required: [items, page, limit, hasMore]
+      properties:
+        items:
+          type: array
+          items:
+            "$ref": "#/components/schemas/Bookmark"
+        page:
+          type: integer
+        limit:
+          type: integer
+        hasMore:
+          type: boolean
+    ServiceLive:
+      type: object
+      required:
+      - status
+      properties:
+        status:
+          type: string
+          const: ok
+    ServiceReady:
+      type: object
+      required:
+      - status
+      properties:
+        status:
+          type: string
+          const: ready
+    ApiError:
+      type: object
+      required:
+      - code
+      - message
+      - requestId
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        requestId:
+          type: string
+    CatalogItem:
+      type: object
+      required:
+      - id
+      - slug
+      - title
+      - summary
+      - resolvedLocale
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        title:
+          type: string
+        summary:
+          type: string
+        resolvedLocale:
+          type: string
+          enum:
+          - en
+          - km
+          - ms
+          - ar
+    LearningPath:
+      allOf:
+      - "$ref": "#/components/schemas/CatalogItem"
+      - type: object
+        required:
+        - domainId
+        properties:
+          domainId:
+            type: string
+            format: uuid
+    Course:
+      allOf:
+      - "$ref": "#/components/schemas/CatalogItem"
+      - type: object
+        required:
+        - domainId
+        - level
+        properties:
+          domainId:
+            type: string
+            format: uuid
+          level:
+            type: string
+            enum:
+            - beginner
+            - intermediate
+            - advanced
+    LessonSummary:
+      allOf:
+      - "$ref": "#/components/schemas/CatalogItem"
+      - type: object
+        required:
+        - estimatedMinutes
+        - contentVersion
+        properties:
+          estimatedMinutes:
+            type: integer
+            minimum: 1
+          contentVersion:
+            type: integer
+            minimum: 1
+    ModuleSummary:
+      allOf:
+      - "$ref": "#/components/schemas/CatalogItem"
+      - type: object
+        required:
+        - lessons
+        properties:
+          lessons:
+            type: array
+            items:
+              "$ref": "#/components/schemas/LessonSummary"
+    PathDetail:
+      allOf:
+      - "$ref": "#/components/schemas/LearningPath"
+      - type: object
+        required:
+        - courses
+        properties:
+          courses:
+            type: array
+            items:
+              "$ref": "#/components/schemas/Course"
+    CourseDetail:
+      allOf:
+      - "$ref": "#/components/schemas/Course"
+      - type: object
+        required:
+        - modules
+        properties:
+          modules:
+            type: array
+            items:
+              "$ref": "#/components/schemas/ModuleSummary"
+    LessonExample:
+      type: object
+      required:
+      - id
+      - lessonId
+      - type
+      - category
+      - title
+      - body
+      - resolvedLocale
+      properties:
+        id:
+          type: string
+          format: uuid
+        lessonId:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+          - text
+          - prompt
+          - code
+          - sql
+          - command
+          - external_link
+        category:
+          type:
+          - string
+          - 'null'
+        title:
+          type: string
+        body:
+          type: string
+        resolvedLocale:
+          type: string
+          enum:
+          - en
+          - km
+          - ms
+          - ar
+    LessonDetail:
+      allOf:
+      - "$ref": "#/components/schemas/LessonSummary"
+      - type: object
+        required:
+        - courseId
+        - moduleId
+        - body
+        - examples
+        - quizIds
+        properties:
+          courseId:
+            type: string
+            format: uuid
+          moduleId:
+            type: string
+            format: uuid
+          body:
+            type: string
+          examples:
+            type: array
+            items:
+              "$ref": "#/components/schemas/LessonExample"
+          quizIds:
+            type: array
+            items:
+              type: string
+              format: uuid
+    DomainsPage:
+      type: object
+      required:
+      - items
+      - page
+      - limit
+      - hasMore
+      properties:
+        items:
+          type: array
+          items:
+            "$ref": "#/components/schemas/CatalogItem"
+        page:
+          type: integer
+          minimum: 1
+          maximum: 10000
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 100
+        hasMore:
+          type: boolean
+    LearningPathsPage:
+      type: object
+      required:
+      - items
+      - page
+      - limit
+      - hasMore
+      properties:
+        items:
+          type: array
+          items:
+            "$ref": "#/components/schemas/LearningPath"
+        page:
+          type: integer
+          minimum: 1
+          maximum: 10000
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 100
+        hasMore:
+          type: boolean
+    CoursesPage:
+      type: object
+      required:
+      - items
+      - page
+      - limit
+      - hasMore
+      properties:
+        items:
+          type: array
+          items:
+            "$ref": "#/components/schemas/Course"
+        page:
+          type: integer
+          minimum: 1
+          maximum: 10000
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 100
+        hasMore:
+          type: boolean
+    ExamplesPage:
+      type: object
+      required:
+      - items
+      - page
+      - limit
+      - hasMore
+      properties:
+        items:
+          type: array
+          items:
+            "$ref": "#/components/schemas/LessonExample"
+        page:
+          type: integer
+          minimum: 1
+          maximum: 10000
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 100
+        hasMore:
+          type: boolean

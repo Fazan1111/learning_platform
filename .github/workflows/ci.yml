@@ -1,0 +1,104 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: '5432'
+      DB_NAME: aipath
+      DB_USERNAME: aipath_app
+      DB_PASSWORD: ci_app_password
+      DB_SSL_MODE: disable
+      REDIS_URL: redis://127.0.0.1:6379/0
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@4a3601121dd01d1626a1e23e37211e3254c1c06c # v6.4.0
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - name: Check formatting and line length
+        run: |
+          test -z "$(gofmt -l .)"
+          go run golang.org/x/tools/cmd/goimports@v0.44.0 -d -local aipath/backend . > /tmp/aipath-goimports.diff
+          test ! -s /tmp/aipath-goimports.diff
+          find . -name '*.go' -exec awk 'length($0)>120 { print FILENAME ":" FNR; bad=1 } END { exit bad }' {} +
+      - run: go build ./...
+      - run: go vet ./...
+      - name: Start scratch PostgreSQL and Redis
+        working-directory: .
+        run: docker compose up -d --wait
+      - run: go run ./cmd/migration
+      - run: go run ./cmd/migration
+      - run: go test -race ./...
+        env:
+          DB_TEST_NAME: aipath
+      - name: Verify unified database role owns the schema
+        working-directory: .
+        run: |
+          docker compose exec -T -e PGPASSWORD="$DB_PASSWORD" postgres \
+            psql -h 127.0.0.1 -U aipath_app -d aipath -Atq -v ON_ERROR_STOP=1 \
+            -c "SELECT has_schema_privilege(current_user, 'public', 'CREATE')" | grep -qx t
+      - name: Exercise readiness with real dependencies
+        run: |
+          go build -o "$RUNNER_TEMP/aipath-api" ./cmd/app
+          "$RUNNER_TEMP/aipath-api" &
+          api_pid=$!
+          trap 'kill "$api_pid" 2>/dev/null || true' EXIT
+          curl --fail --silent --show-error --retry 10 --retry-delay 1 --retry-connrefused \
+            http://127.0.0.1:8080/health/ready
+          curl --fail --silent --show-error 'http://127.0.0.1:8080/api/v1/domains?locale=en'
+          docker compose --project-directory .. stop redis
+          curl --fail --silent --show-error http://127.0.0.1:8080/health/live
+          test "$(curl --silent --show-error -o /dev/null -w '%{http_code}' \
+            http://127.0.0.1:8080/health/ready)" = 503
+      - run: go run github.com/securego/gosec/v2/cmd/gosec@v2.30.0 ./...
+      - run: go run golang.org/x/vuln/cmd/govulncheck@v1.1.4 ./...
+      - name: Stop scratch services
+        if: always()
+        working-directory: .
+        run: docker compose down
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
+        with:
+          node-version: 24.15.0
+          package-manager-cache: false
+      - run: npm install --global pnpm@12.3.4
+      - name: Install frontend dependencies
+        run: |
+          if [ -f pnpm-lock.yaml ]; then
+            pnpm install --frozen-lockfile
+          else
+            pnpm install --no-frozen-lockfile
+          fi
+      - run: pnpm audit --audit-level high
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test:unit
+      - run: pnpm build
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e
+      - name: Validate OpenAPI document
+        run: npx --yes @redocly/cli@2.64.1 lint --extends=spec ../contracts/openapi/v1.yaml

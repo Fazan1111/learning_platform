@@ -1,0 +1,140 @@
+---
+domains:
+- id: 77813273-91e1-4a50-bf53-773fdf470001
+  slug: synthetic-data-engineering
+  status: published
+  order: 0
+  translations:
+    en:
+      title: Test lesson
+      summary: Synthetic curriculum
+    km:
+      title: មេរៀនសាកល្បង
+      summary: កម្មវិធីសិក្សាសាកល្បង
+    ms:
+      title: Pelajaran ujian
+      summary: Kurikulum ujian
+    ar:
+      title: درس اختباري
+      summary: منهج اختباري
+- id: 77813273-91e1-4a50-bf53-773fdf470002
+  slug: synthetic-computing
+  status: published
+  order: 0
+  translations:
+    en:
+      title: Test lesson
+      summary: Synthetic curriculum
+    km:
+      title: មេរៀនសាកល្បង
+      summary: កម្មវិធីសិក្សាសាកល្បង
+    ms:
+      title: Pelajaran ujian
+      summary: Kurikulum ujian
+    ar:
+      title: درس اختباري
+      summary: منهج اختباري
+paths:
+- id: 77813273-91e1-4a50-bf53-773fdf470003
+  slug: synthetic-sql-path
+  status: published
+  order: 0
+  translations:
+    en:
+      title: Test lesson
+      summary: Synthetic curriculum
+    km:
+      title: មេរៀនសាកល្បង
+      summary: កម្មវិធីសិក្សាសាកល្បង
+    ms:
+      title: Pelajaran ujian
+      summary: Kurikulum ujian
+    ar:
+      title: درس اختباري
+      summary: منهج اختباري
+  domainId: 77813273-91e1-4a50-bf53-773fdf470001
+  courses:
+  - 77813273-91e1-4a50-bf53-773fdf470005
+- id: 77813273-91e1-4a50-bf53-773fdf470004
+  slug: synthetic-shared-sql-path
+  status: published
+  order: 0
+  translations:
+    en:
+      title: Test lesson
+      summary: Synthetic curriculum
+    km:
+      title: មេរៀនសាកល្បង
+      summary: កម្មវិធីសិក្សាសាកល្បង
+    ms:
+      title: Pelajaran ujian
+      summary: Kurikulum ujian
+    ar:
+      title: درس اختباري
+      summary: منهج اختباري
+  domainId: 77813273-91e1-4a50-bf53-773fdf470002
+  courses:
+  - 77813273-91e1-4a50-bf53-773fdf470005
+courses:
+- id: 77813273-91e1-4a50-bf53-773fdf470005
+  slug: synthetic-sql
+  status: published
+  order: 0
+  translations:
+    en:
+      title: Test lesson
+      summary: Synthetic curriculum
+    km:
+      title: មេរៀនសាកល្បង
+      summary: កម្មវិធីសិក្សាសាកល្បង
+    ms:
+      title: Pelajaran ujian
+      summary: Kurikulum ujian
+    ar:
+      title: درس اختباري
+      summary: منهج اختباري
+  domainId: 77813273-91e1-4a50-bf53-773fdf470001
+  level: beginner
+  modules:
+  - id: 77813273-91e1-4a50-bf53-773fdf470006
+    slug: synthetic-module
+    status: published
+    order: 0
+    translations:
+      en:
+        title: Test lesson
+        summary: Synthetic curriculum
+      km:
+        title: មេរៀនសាកល្បង
+        summary: កម្មវិធីសិក្សាសាកល្បង
+      ms:
+        title: Pelajaran ujian
+        summary: Kurikulum ujian
+      ar:
+        title: درس اختباري
+        summary: منهج اختباري
+    lessons:
+    - id: 77813273-91e1-4a50-bf53-773fdf470007
+      slug: synthetic-lesson
+      status: published
+      order: 0
+      translations:
+        en:
+          title: Test lesson
+          summary: Synthetic curriculum
+          file: en.md
+        km:
+          title: មេរៀនសាកល្បង
+          summary: កម្មវិធីសិក្សាសាកល្បង
+          file: km.md
+        ms:
+          title: Pelajaran ujian
+          summary: Kurikulum ujian
+          file: ms.md
+        ar:
+          title: درس اختباري
+          summary: منهج اختباري
+          file: ar.md
+      estimatedMinutes: 1
+      contentVersion: 1
+      reviewedAt: '2026-01-01'

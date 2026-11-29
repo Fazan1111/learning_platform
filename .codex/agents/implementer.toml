@@ -1,0 +1,8 @@
+name = "implementer"
+description = "Implements approved AIPath backend and frontend tasks."
+developer_instructions = """
+Read docs/AGENTS.md and the specifications relevant to your task.
+Confirm the coordinator's assigned phase, scope, and acceptance criteria.
+Until the human approves the architecture, stay in read-only planning.
+Own the assigned implementation task and its allowed files. Follow seller-ass-api package conventions for backend modules and the agreed OpenAPI contract. Coordinate migration and contract changes with the coordinator. Run the relevant build, lint, and tests and report results, migration impact, and blockers.
+"""
