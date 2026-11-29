@@ -78,11 +78,19 @@ func TestHealth(t *testing.T) {
 				t.Fatalf("status = %d, want %d", response.Code, tc.status)
 			}
 
-			var payload map[string]string
+			var payload map[string]any
 			if err := json.Unmarshal(response.Body.Bytes(), &payload); err != nil {
 				t.Fatal(err)
 			}
-			if got := payload[tc.payloadKey]; got != tc.payloadValue {
+			value := payload[tc.payloadKey]
+			if tc.status < http.StatusBadRequest {
+				data, ok := payload["data"].(map[string]any)
+				if !ok {
+					t.Fatalf("success data = %#v", payload["data"])
+				}
+				value = data[tc.payloadKey]
+			}
+			if got := value; got != tc.payloadValue {
 				t.Fatalf("%s = %q, want %q", tc.payloadKey, got, tc.payloadValue)
 			}
 			requestID := response.Header().Get("X-Request-ID")
@@ -154,7 +162,7 @@ func TestPublicCatalogRejectsInvalidInputBeforeReading(t *testing.T) {
 				t.Fatalf("status = %d, body = %s", response.Code, response.Body)
 			}
 
-			var payload map[string]string
+			var payload map[string]any
 			if err := json.Unmarshal(response.Body.Bytes(), &payload); err != nil {
 				t.Fatal(err)
 			}

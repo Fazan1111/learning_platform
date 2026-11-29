@@ -45,3 +45,19 @@ type Page[T any] struct {
 	Limit   int  `json:"limit"`
 	HasMore bool `json:"hasMore"`
 }
+
+// FollowedPathPage documents a paginated followed-path response.
+type FollowedPathPage struct {
+	Items   []FollowedPath `json:"items"`
+	Page    int            `json:"page"`
+	Limit   int            `json:"limit"`
+	HasMore bool           `json:"hasMore"`
+}
+
+// BookmarkPage documents a paginated bookmark response.
+type BookmarkPage struct {
+	Items   []Bookmark `json:"items"`
+	Page    int        `json:"page"`
+	Limit   int        `json:"limit"`
+	HasMore bool       `json:"hasMore"`
+}

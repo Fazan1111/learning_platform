@@ -1,4 +1,10 @@
 // Wire shapes for the Phase 1 operations in contracts/openapi/v1.yaml.
+export interface ApiSuccess<T> {
+  message: 'SUCCESS';
+  data: T;
+  status_code: 200 | 201;
+}
+
 export interface ServiceReady {
   status: 'ready';
 }
@@ -6,6 +12,7 @@ export interface ServiceReady {
 export interface ApiError {
   code: string;
   message: string;
+  status_code: number;
   requestId: string;
 }
 

@@ -19,7 +19,7 @@ import (
 	"aipath/backend/internal/health/repo"
 	"aipath/backend/internal/health/service"
 	learningHandler "aipath/backend/internal/learning/handler"
-	"aipath/backend/shared/response"
+	"aipath/backend/pkg/response"
 )
 
 // Option enables additional routes on a router.
@@ -103,7 +103,6 @@ func New(
 	health := handler.NewHealth(service.NewHealth(dependencies))
 	router.GET("/health/live", health.Live)
 	router.GET("/health/ready", health.Ready)
-
 	for _, option := range options {
 		option(router)
 	}

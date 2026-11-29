@@ -6,7 +6,6 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
-	"strconv"
 	"strings"
 	"time"
 
@@ -14,8 +13,9 @@ import (
 
 	"aipath/backend/internal/learning/repo"
 	"aipath/backend/internal/learning/service"
+	"aipath/backend/pkg/response"
+	"aipath/backend/pkg/utils"
 	"aipath/backend/shared/actor"
-	"aipath/backend/shared/response"
 )
 
 const requestTimeout = 4 * time.Second
@@ -181,8 +181,8 @@ func listParameters(c *gin.Context) (string, string, int, int, bool) {
 		writeError(c, service.ErrInvalidQuery)
 		return "", "", 0, 0, false
 	}
-	page, pageOK := boundedInteger(single(values, "page"), 1, 10000, 1)
-	limit, limitOK := boundedInteger(single(values, "limit"), 1, 100, 20)
+	page, pageOK := utils.BoundedInt(single(values, "page"), 1, 10000, 1)
+	limit, limitOK := utils.BoundedInt(single(values, "limit"), 1, 100, 20)
 	if !pageOK || !limitOK {
 		writeError(c, service.ErrInvalidQuery)
 		return "", "", 0, 0, false
@@ -208,14 +208,6 @@ func single(values url.Values, key string) string {
 	return items[0]
 }
 
-func boundedInteger(raw string, minimum, maximum, fallback int) (int, bool) {
-	if raw == "" {
-		return fallback, true
-	}
-	value, err := strconv.Atoi(raw)
-	return value, err == nil && value >= minimum && value <= maximum
-}
-
 func validID(value string) bool {
 	if len(value) != 36 || value[8] != '-' || value[13] != '-' || value[18] != '-' || value[23] != '-' {
 		return false
@@ -233,7 +225,7 @@ func writeNoContent(c *gin.Context, err error) {
 		writeError(c, err)
 		return
 	}
-	c.Status(http.StatusNoContent)
+	response.Success(c, http.StatusOK, nil)
 }
 
 func writeJSON(c *gin.Context, value any, err error) {
@@ -241,7 +233,7 @@ func writeJSON(c *gin.Context, value any, err error) {
 		writeError(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, value)
+	response.Success(c, http.StatusOK, value)
 }
 
 func writeError(c *gin.Context, err error) {

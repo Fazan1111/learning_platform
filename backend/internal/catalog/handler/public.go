@@ -13,7 +13,7 @@ import (
 	"aipath/backend/internal/catalog/dto"
 	"aipath/backend/internal/catalog/repo"
 	"aipath/backend/internal/catalog/service"
-	"aipath/backend/shared/response"
+	"aipath/backend/pkg/response"
 )
 
 const (
@@ -76,7 +76,7 @@ func detail[T any](read func(context.Context, dto.Identifier, string) (T, error)
 }
 
 func writePublicJSON(c *gin.Context, result any) {
-	body, err := json.Marshal(result)
+	body, err := json.Marshal(response.SuccessBody(result, http.StatusOK))
 	if err != nil {
 		writeError(c, err)
 		return

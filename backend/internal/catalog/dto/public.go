@@ -82,3 +82,35 @@ type Page[T any] struct {
 	Limit   int  `json:"limit"`
 	HasMore bool `json:"hasMore"`
 }
+
+// LocalizedSummaryPage documents a paginated domain response.
+type LocalizedSummaryPage struct {
+	Items   []LocalizedSummary `json:"items"`
+	Page    int                `json:"page"`
+	Limit   int                `json:"limit"`
+	HasMore bool               `json:"hasMore"`
+}
+
+// PathPage documents a paginated learning-path response.
+type PathPage struct {
+	Items   []Path `json:"items"`
+	Page    int    `json:"page"`
+	Limit   int    `json:"limit"`
+	HasMore bool   `json:"hasMore"`
+}
+
+// CoursePage documents a paginated course response.
+type CoursePage struct {
+	Items   []Course `json:"items"`
+	Page    int      `json:"page"`
+	Limit   int      `json:"limit"`
+	HasMore bool     `json:"hasMore"`
+}
+
+// ExamplePage documents a paginated example response.
+type ExamplePage struct {
+	Items   []Example `json:"items"`
+	Page    int       `json:"page"`
+	Limit   int       `json:"limit"`
+	HasMore bool      `json:"hasMore"`
+}

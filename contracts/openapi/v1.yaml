@@ -2,7 +2,7 @@
 openapi: 3.1.0
 info:
   title: AIPath HTTP API
-  version: 0.3.0
+  version: 0.4.0
   description: Health, public learning, and browser authentication operations.
 security:
 - browserSession: []
@@ -17,7 +17,15 @@ paths:
           content:
             application/json:
               schema:
-                "$ref": "#/components/schemas/ServiceLive"
+                "$ref": "#/components/schemas/ServiceLiveResponse"
+              examples:
+                success:
+                  summary: Healthy process
+                  value:
+                    message: SUCCESS
+                    data:
+                      status: ok
+                    status_code: 200
   "/health/ready":
     get:
       operationId: readReadiness
@@ -28,7 +36,15 @@ paths:
           content:
             application/json:
               schema:
-                "$ref": "#/components/schemas/ServiceReady"
+                "$ref": "#/components/schemas/ServiceReadyResponse"
+              examples:
+                success:
+                  summary: Ready dependencies
+                  value:
+                    message: SUCCESS
+                    data:
+                      status: ready
+                    status_code: 200
         '503':
           description: A required dependency is unavailable
           content:
@@ -73,7 +89,7 @@ paths:
           content:
             application/json:
               schema:
-                "$ref": "#/components/schemas/DomainsPage"
+                "$ref": "#/components/schemas/DomainsPageResponse"
         '400':
           description: Invalid catalog query
           content:
@@ -136,7 +152,7 @@ paths:
           content:
             application/json:
               schema:
-                "$ref": "#/components/schemas/LearningPathsPage"
+                "$ref": "#/components/schemas/LearningPathsPageResponse"
         '400':
           description: Invalid catalog query
           content:
@@ -214,7 +230,7 @@ paths:
           content:
             application/json:
               schema:
-                "$ref": "#/components/schemas/CoursesPage"
+                "$ref": "#/components/schemas/CoursesPageResponse"
         '400':
           description: Invalid catalog query
           content:
@@ -289,7 +305,7 @@ paths:
           content:
             application/json:
               schema:
-                "$ref": "#/components/schemas/ExamplesPage"
+                "$ref": "#/components/schemas/ExamplesPageResponse"
         '400':
           description: Invalid catalog query
           content:
@@ -336,7 +352,7 @@ paths:
           content:
             application/json:
               schema:
-                "$ref": "#/components/schemas/CatalogItem"
+                "$ref": "#/components/schemas/CatalogItemResponse"
         '400':
           description: Invalid catalog query
           content:
@@ -389,7 +405,7 @@ paths:
           content:
             application/json:
               schema:
-                "$ref": "#/components/schemas/PathDetail"
+                "$ref": "#/components/schemas/PathDetailResponse"
         '400':
           description: Invalid catalog query
           content:
@@ -442,7 +458,7 @@ paths:
           content:
             application/json:
               schema:
-                "$ref": "#/components/schemas/CourseDetail"
+                "$ref": "#/components/schemas/CourseDetailResponse"
         '400':
           description: Invalid catalog query
           content:
@@ -495,7 +511,7 @@ paths:
           content:
             application/json:
               schema:
-                "$ref": "#/components/schemas/LessonDetail"
+                "$ref": "#/components/schemas/LessonDetailResponse"
         '400':
           description: Invalid catalog query
           content:
@@ -530,11 +546,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                required: [csrfToken]
-                properties:
-                  csrfToken:
-                    type: string
+                "$ref": "#/components/schemas/CsrfResponse"
         '403':
           "$ref": "#/components/responses/AuthError"
   "/api/v1/auth/register":
@@ -768,7 +780,7 @@ paths:
           content:
             application/json:
               schema:
-                "$ref": "#/components/schemas/FollowedPathsPage"
+                "$ref": "#/components/schemas/FollowedPathsPageResponse"
         '401':
           "$ref": "#/components/responses/AuthError"
   "/api/v1/me/learning-paths/{id}":
@@ -810,7 +822,7 @@ paths:
           content:
             application/json:
               schema:
-                "$ref": "#/components/schemas/ProgressSummary"
+                "$ref": "#/components/schemas/ProgressSummaryResponse"
         '400':
           "$ref": "#/components/responses/LearningError"
         '404':
@@ -826,7 +838,7 @@ paths:
           content:
             application/json:
               schema:
-                "$ref": "#/components/schemas/LessonState"
+                "$ref": "#/components/schemas/LessonStateResponse"
         '404':
           "$ref": "#/components/responses/LearningError"
   "/api/v1/me/progress/{lessonId}/opened":
@@ -864,7 +876,7 @@ paths:
           content:
             application/json:
               schema:
-                "$ref": "#/components/schemas/BookmarksPage"
+                "$ref": "#/components/schemas/BookmarksPageResponse"
   "/api/v1/me/bookmarks/{lessonId}":
     parameters:
     - "$ref": "#/components/parameters/LessonId"
@@ -972,7 +984,7 @@ components:
       content:
         application/json:
           schema:
-            "$ref": "#/components/schemas/Profile"
+            "$ref": "#/components/schemas/ProfileResponse"
     LearningError:
       description: Invalid or inaccessible learning resource
       content:
@@ -980,6 +992,133 @@ components:
           schema:
             "$ref": "#/components/schemas/ApiError"
   schemas:
+    SuccessResponse:
+      type: object
+      required: [message, data, status_code]
+      properties:
+        message:
+          type: string
+          const: SUCCESS
+        data: {}
+        status_code:
+          type: integer
+          enum: [200, 201]
+    ServiceLiveResponse:
+      allOf:
+      - "$ref": "#/components/schemas/SuccessResponse"
+      - type: object
+        properties:
+          data:
+            "$ref": "#/components/schemas/ServiceLive"
+    ServiceReadyResponse:
+      allOf:
+      - "$ref": "#/components/schemas/SuccessResponse"
+      - type: object
+        properties:
+          data:
+            "$ref": "#/components/schemas/ServiceReady"
+    ProfileResponse:
+      allOf:
+      - "$ref": "#/components/schemas/SuccessResponse"
+      - type: object
+        properties:
+          data:
+            "$ref": "#/components/schemas/Profile"
+    CsrfResponse:
+      allOf:
+      - "$ref": "#/components/schemas/SuccessResponse"
+      - type: object
+        properties:
+          data:
+            type: object
+            required: [csrfToken]
+            properties:
+              csrfToken:
+                type: string
+    DomainsPageResponse:
+      allOf:
+      - "$ref": "#/components/schemas/SuccessResponse"
+      - type: object
+        properties:
+          data:
+            "$ref": "#/components/schemas/DomainsPage"
+    LearningPathsPageResponse:
+      allOf:
+      - "$ref": "#/components/schemas/SuccessResponse"
+      - type: object
+        properties:
+          data:
+            "$ref": "#/components/schemas/LearningPathsPage"
+    CoursesPageResponse:
+      allOf:
+      - "$ref": "#/components/schemas/SuccessResponse"
+      - type: object
+        properties:
+          data:
+            "$ref": "#/components/schemas/CoursesPage"
+    ExamplesPageResponse:
+      allOf:
+      - "$ref": "#/components/schemas/SuccessResponse"
+      - type: object
+        properties:
+          data:
+            "$ref": "#/components/schemas/ExamplesPage"
+    CatalogItemResponse:
+      allOf:
+      - "$ref": "#/components/schemas/SuccessResponse"
+      - type: object
+        properties:
+          data:
+            "$ref": "#/components/schemas/CatalogItem"
+    PathDetailResponse:
+      allOf:
+      - "$ref": "#/components/schemas/SuccessResponse"
+      - type: object
+        properties:
+          data:
+            "$ref": "#/components/schemas/PathDetail"
+    CourseDetailResponse:
+      allOf:
+      - "$ref": "#/components/schemas/SuccessResponse"
+      - type: object
+        properties:
+          data:
+            "$ref": "#/components/schemas/CourseDetail"
+    LessonDetailResponse:
+      allOf:
+      - "$ref": "#/components/schemas/SuccessResponse"
+      - type: object
+        properties:
+          data:
+            "$ref": "#/components/schemas/LessonDetail"
+    FollowedPathsPageResponse:
+      allOf:
+      - "$ref": "#/components/schemas/SuccessResponse"
+      - type: object
+        properties:
+          data:
+            "$ref": "#/components/schemas/FollowedPathsPage"
+    ProgressSummaryResponse:
+      allOf:
+      - "$ref": "#/components/schemas/SuccessResponse"
+      - type: object
+        properties:
+          data:
+            "$ref": "#/components/schemas/ProgressSummary"
+    LessonStateResponse:
+      allOf:
+      - "$ref": "#/components/schemas/SuccessResponse"
+      - type: object
+        properties:
+          data:
+            "$ref": "#/components/schemas/LessonState"
+    BookmarksPageResponse:
+      allOf:
+      - "$ref": "#/components/schemas/SuccessResponse"
+      - type: object
+        properties:
+          data:
+            "$ref": "#/components/schemas/BookmarksPage"
     Locale:
       type: string
       enum: [en, km, ms, ar]
@@ -1157,6 +1296,7 @@ components:
       - code
       - message
       - requestId
+      - status_code
       properties:
         code:
           type: string
@@ -1164,6 +1304,8 @@ components:
           type: string
         requestId:
           type: string
+        status_code:
+          type: integer
     CatalogItem:
       type: object
       required:

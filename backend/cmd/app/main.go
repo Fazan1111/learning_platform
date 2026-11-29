@@ -12,6 +12,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	appDocs "aipath/backend/cmd/app/docs"
 	"aipath/backend/config"
 	authFirebase "aipath/backend/internal/auth/firebase"
 	authHandler "aipath/backend/internal/auth/handler"
@@ -24,6 +25,11 @@ import (
 	"aipath/backend/pkg/redis"
 	"aipath/backend/routers"
 )
+
+//	@title			AIPath HTTP API
+//	@version		1.0
+//	@description	Public learning catalog and authenticated learner-state API.
+//	@description	Successful JSON responses use {message, data, status_code}; errors use a stable code and request ID.
 
 func main() {
 	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stderr, nil)))
@@ -79,6 +85,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	appDocs.Register(router, app.Environment != "production")
 
 	server := &http.Server{
 		Addr:              app.HTTPAddr,
@@ -91,10 +98,15 @@ func run() error {
 	}
 
 	serveErr := make(chan error, 1)
+	swagger := "/docs/index.html"
+	if app.Environment == "production" {
+		swagger = "disabled"
+	}
 	slog.Info("http server starting",
 		"address", app.HTTPAddr,
 		"environment", app.Environment,
 		"authentication_enabled", app.Auth.Enabled,
+		"swagger", swagger,
 	)
 	go func() {
 		serveErr <- server.ListenAndServe()

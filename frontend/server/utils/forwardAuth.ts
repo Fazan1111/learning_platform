@@ -88,5 +88,16 @@ export async function forwardAuth(event: H3Event, path: string) {
     await result.body?.cancel();
     return null;
   }
-  return new Uint8Array(await result.arrayBuffer());
+  const payload = new Uint8Array(await result.arrayBuffer());
+  if (result.ok && contentType?.includes('application/json')) {
+    try {
+      const decoded: unknown = JSON.parse(new TextDecoder().decode(payload));
+      if (typeof decoded === 'object' && decoded !== null && 'data' in decoded && 'status_code' in decoded) {
+        return decoded.data;
+      }
+    } catch {
+      throw createError({ statusCode: 502 });
+    }
+  }
+  return payload;
 }

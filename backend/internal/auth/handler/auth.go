@@ -12,10 +12,11 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/redis/go-redis/v9"
 
+	"aipath/backend/internal/auth/dto"
 	"aipath/backend/internal/auth/firebase"
 	"aipath/backend/internal/auth/service"
+	"aipath/backend/pkg/response"
 	"aipath/backend/shared/actor"
-	"aipath/backend/shared/response"
 )
 
 const (
@@ -83,11 +84,7 @@ func (h *Handler) Register(api *gin.RouterGroup) {
 }
 
 func (h *Handler) firebaseGoogle(c *gin.Context) {
-	var input struct {
-		IDToken string `json:"idToken"`
-		Intent  string `json:"intent"`
-		Locale  string `json:"locale"`
-	}
+	var input dto.FirebaseRequest
 	if !readJSON(c, &input) {
 		return
 	}
@@ -132,12 +129,7 @@ func freshFirebaseAuthentication(authenticatedAt, now time.Time) bool {
 }
 
 func (h *Handler) register(c *gin.Context) {
-	var input struct {
-		Email       string `json:"email"`
-		Password    string `json:"password"`
-		DisplayName string `json:"displayName"`
-		Locale      string `json:"locale"`
-	}
+	var input dto.RegisterRequest
 	if !readJSON(c, &input) {
 		return
 	}
@@ -152,13 +144,8 @@ func (h *Handler) register(c *gin.Context) {
 	writeNoContent(c, err)
 }
 
-type passwordTokenRequest struct {
-	Token    string `json:"token"`
-	Password string `json:"password"`
-}
-
 func (h *Handler) verifyEmail(c *gin.Context) {
-	var input passwordTokenRequest
+	var input dto.PasswordTokenRequest
 	if !readJSON(c, &input) {
 		return
 	}
@@ -172,9 +159,7 @@ func (h *Handler) verifyEmail(c *gin.Context) {
 
 func (h *Handler) sendEmail(kind string, send func(context.Context, string) error) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		var input struct {
-			Email string `json:"email"`
-		}
+		var input dto.EmailRequest
 		if !readJSON(c, &input) {
 			return
 		}
@@ -191,7 +176,7 @@ func (h *Handler) sendEmail(kind string, send func(context.Context, string) erro
 }
 
 func (h *Handler) resetPassword(c *gin.Context) {
-	var input passwordTokenRequest
+	var input dto.PasswordTokenRequest
 	if !readJSON(c, &input) {
 		return
 	}
@@ -204,10 +189,7 @@ func (h *Handler) resetPassword(c *gin.Context) {
 }
 
 func (h *Handler) login(c *gin.Context) {
-	var input struct {
-		Email    string `json:"email"`
-		Password string `json:"password"`
-	}
+	var input dto.LoginRequest
 	if !readJSON(c, &input) {
 		return
 	}
@@ -248,9 +230,7 @@ func (h *Handler) logout(c *gin.Context) {
 }
 
 func (h *Handler) reauthenticate(c *gin.Context) {
-	var input struct {
-		Password string `json:"password"`
-	}
+	var input dto.ReauthenticateRequest
 	if !readJSON(c, &input) {
 		return
 	}
@@ -275,14 +255,11 @@ func (h *Handler) profile(c *gin.Context) {
 		writeError(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, user)
+	response.Success(c, http.StatusOK, user)
 }
 
 func (h *Handler) updateProfile(c *gin.Context) {
-	var input struct {
-		DisplayName *string `json:"displayName"`
-		Locale      *string `json:"locale"`
-	}
+	var input dto.ProfileUpdateRequest
 	if !readJSON(c, &input) {
 		return
 	}
@@ -293,7 +270,7 @@ func (h *Handler) updateProfile(c *gin.Context) {
 		writeError(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, user)
+	response.Success(c, http.StatusOK, user)
 }
 
 func (h *Handler) deleteAccount(c *gin.Context) {
@@ -312,7 +289,7 @@ func (h *Handler) writeSession(c *gin.Context, session service.Session, err erro
 		return
 	}
 	h.SetSessionCookies(c, session)
-	c.JSON(http.StatusOK, session.Profile)
+	response.Success(c, http.StatusOK, session.Profile)
 }
 
 func readJSON(c *gin.Context, target any) bool {
@@ -355,7 +332,7 @@ func writeNoContent(c *gin.Context, err error) {
 		writeError(c, err)
 		return
 	}
-	c.Status(http.StatusNoContent)
+	response.Success(c, http.StatusOK, nil)
 }
 
 func writeError(c *gin.Context, err error) {

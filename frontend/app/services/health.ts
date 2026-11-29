@@ -1,5 +1,6 @@
-import type { ServiceReady } from '~/types/api';
+import type { ApiSuccess, ServiceReady } from '~/types/api';
 
-export function fetchServiceReadiness(): Promise<ServiceReady> {
-  return $fetch<ServiceReady>('/health/ready');
+export async function fetchServiceReadiness(): Promise<ServiceReady> {
+  const result = await $fetch<ApiSuccess<ServiceReady> | ServiceReady>('/health/ready');
+  return 'data' in result ? result.data : result;
 }

@@ -5,12 +5,12 @@ import (
 	"net/url"
 	"regexp"
 	"slices"
-	"strconv"
 	"strings"
 	"unicode"
 	"unicode/utf8"
 
 	"aipath/backend/internal/catalog/dto"
+	"aipath/backend/pkg/utils"
 )
 
 const (
@@ -128,8 +128,8 @@ func readBoundedInt(params url.Values, name string, defaultValue, maxValue int) 
 	if !params.Has(name) {
 		return defaultValue, nil
 	}
-	value, err := strconv.Atoi(params.Get(name))
-	if err != nil || value < 1 || value > maxValue {
+	value, ok := utils.BoundedInt(params.Get(name), 1, maxValue, defaultValue)
+	if !ok {
 		return 0, ErrInvalidQuery
 	}
 	return value, nil

@@ -16,10 +16,15 @@ import (
 	"github.com/redis/go-redis/v9"
 
 	"aipath/backend/internal/auth/service"
-	"aipath/backend/shared/response"
+	"aipath/backend/pkg/response"
 )
 
 const refreshPath = "/api/v1/auth/refresh"
+
+// CSRFResponse is the browser proof inside the shared success envelope.
+type CSRFResponse struct {
+	CSRFToken string `json:"csrfToken"`
+}
 
 var incrementRate = redis.NewScript(`
 	local count = redis.call("INCR", KEYS[1])
@@ -44,7 +49,7 @@ func (h *Handler) csrf(c *gin.Context) {
 		nonce = base64.RawURLEncoding.EncodeToString(raw[:])
 		h.cookie(c, h.csrfCookieName(), nonce, "/", time.Time{}, 0)
 	}
-	c.JSON(http.StatusOK, gin.H{"csrfToken": h.service.BrowserProof("csrf", nonce)})
+	response.Success(c, http.StatusOK, gin.H{"csrfToken": h.service.BrowserProof("csrf", nonce)})
 }
 
 func (h *Handler) requireCSRF(c *gin.Context) {
