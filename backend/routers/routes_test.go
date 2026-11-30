@@ -21,12 +21,11 @@ func TestRequestLogUsesRouteTemplateAndOmitsQuery(t *testing.T) {
 	defer slog.SetDefault(previous)
 
 	ok := func(context.Context) error { return nil }
-	router, err := New(false, ok, ok, func(router *gin.Engine) {
-		router.GET("/resources/:id", func(c *gin.Context) { c.Status(http.StatusNoContent) })
-	})
+	router, err := NewRouter(false, ok, ok, ModuleDependencies{})
 	if err != nil {
 		t.Fatal(err)
 	}
+	router.GET("/resources/:id", func(c *gin.Context) { c.Status(http.StatusNoContent) })
 	response := httptest.NewRecorder()
 	request := httptest.NewRequest(http.MethodGet, "/resources/private-id?token=sensitive", nil)
 	router.ServeHTTP(response, request)
@@ -67,7 +66,7 @@ func TestHealth(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			router, err := New(true, tc.databasePing, tc.redisPing)
+			router, err := NewRouter(true, tc.databasePing, tc.redisPing, ModuleDependencies{})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -125,7 +124,7 @@ func TestReadinessPropagatesRequestContext(t *testing.T) {
 		return nil
 	}
 
-	router, err := New(false, check, check)
+	router, err := NewRouter(false, check, check, ModuleDependencies{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -139,7 +138,7 @@ func TestReadinessPropagatesRequestContext(t *testing.T) {
 
 func TestPublicCatalogRejectsInvalidInputBeforeReading(t *testing.T) {
 	ok := func(context.Context) error { return nil }
-	router, err := New(false, ok, ok, WithPublicCatalog(nil))
+	router, err := NewRouter(false, ok, ok, ModuleDependencies{})
 	if err != nil {
 		t.Fatal(err)
 	}

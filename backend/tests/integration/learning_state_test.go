@@ -26,7 +26,8 @@ func testLearnerState(t *testing.T, ctx context.Context, orm *gorm.DB) {
 			(?, 'learner-b@example.test', 'Learner B', NOW(), 'km', 'active')`, userA, userB).Error; err != nil {
 		t.Fatal(err)
 	}
-	state := learningservice.NewState(learningrepo.NewState(orm))
+	learningStateRepository := learningrepo.NewLearningStateRepository(orm)
+	state := learningservice.NewLearningStateService(learningStateRepository)
 	for _, pathID := range []string{pathA, pathB} {
 		if err := state.FollowPath(ctx, userA, pathID); err != nil {
 			t.Fatal(err)

@@ -9,7 +9,7 @@ import (
 )
 
 func TestPasswordHashAndVerification(t *testing.T) {
-	service := &Service{hashing: make(chan struct{}, 1)}
+	service := &authService{hashing: make(chan struct{}, 1)}
 	password := "a sufficiently long passphrase"
 	hash, err := service.hashPassword(context.Background(), password)
 	if err != nil {
@@ -47,7 +47,7 @@ func TestOpaqueTokenValidation(t *testing.T) {
 }
 
 func TestAccessTokenValidation(t *testing.T) {
-	service := &Service{signingKey: []byte("0123456789abcdef0123456789abcdef"), issuer: "https://learn.test"}
+	service := &authService{signingKey: []byte("0123456789abcdef0123456789abcdef"), issuer: "https://learn.test"}
 	now := time.Now().UTC().Add(-time.Second)
 	userID, sessionID := randomID(), randomID()
 	raw, err := service.accessToken(userID, sessionID, now, now.Add(time.Minute))
@@ -59,7 +59,7 @@ func TestAccessTokenValidation(t *testing.T) {
 		t.Fatalf("valid access token was rejected: claims=%+v err=%v", parsed, err)
 	}
 
-	other := &Service{signingKey: service.signingKey, issuer: "https://other.test"}
+	other := &authService{signingKey: service.signingKey, issuer: "https://other.test"}
 	if _, err := other.sessionClaims(raw, false); !errors.Is(err, ErrAuthentication) {
 		t.Fatal("accepted an access token for a different issuer")
 	}

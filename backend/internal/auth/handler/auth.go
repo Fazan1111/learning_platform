@@ -24,8 +24,9 @@ const (
 	mailResponseFloor = 350 * time.Millisecond
 )
 
-type Handler struct {
-	service       *service.Service
+// AuthHandler handles authentication and profile HTTP requests.
+type AuthHandler struct {
+	service       service.AuthService
 	rateLimiter   *redis.Client
 	origin        string
 	secureCookies bool
@@ -33,7 +34,7 @@ type Handler struct {
 }
 
 // RequireUser authenticates a verified AIPath session and exposes only its canonical user ID downstream.
-func (h *Handler) RequireUser() gin.HandlerFunc {
+func (h *AuthHandler) RequireUser() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		ctx, cancel := authContext(c)
 		defer cancel()
@@ -48,42 +49,26 @@ func (h *Handler) RequireUser() gin.HandlerFunc {
 }
 
 // RequireCSRF exposes the browser CSRF check for protected feature modules.
-func (h *Handler) RequireCSRF() gin.HandlerFunc {
+func (h *AuthHandler) RequireCSRF() gin.HandlerFunc {
 	return h.requireCSRF
 }
 
-func New(
-	auth *service.Service,
+// NewAuthHandler constructs the authentication HTTP handler.
+func NewAuthHandler(
+	authService service.AuthService,
 	rateLimiter *redis.Client,
 	origin string,
 	secureCookies bool,
 	firebaseProvider *firebase.Provider,
-) *Handler {
-	return &Handler{
-		service: auth, rateLimiter: rateLimiter, origin: origin,
+) *AuthHandler {
+	return &AuthHandler{
+		service: authService, rateLimiter: rateLimiter, origin: origin,
 		secureCookies: secureCookies, firebase: firebaseProvider,
 	}
 }
 
-func (h *Handler) Register(api *gin.RouterGroup) {
-	api.GET("/auth/csrf", h.csrf)
-	auth := api.Group("/auth", h.requireCSRF)
-	auth.POST("/register", h.register)
-	auth.POST("/verify-email", h.verifyEmail)
-	auth.POST("/resend-verification", h.sendEmail("resend", h.service.ResendVerification))
-	auth.POST("/forgot-password", h.sendEmail("forgot", h.service.ForgotPassword))
-	auth.POST("/reset-password", h.resetPassword)
-	auth.POST("/login", h.login)
-	auth.POST("/firebase", h.firebaseGoogle)
-	auth.POST("/refresh", h.refresh)
-	auth.POST("/logout", h.logout)
-	auth.POST("/reauth", h.reauthenticate)
-	api.GET("/me", h.profile)
-	api.PATCH("/me", h.requireCSRF, h.updateProfile)
-	api.DELETE("/me", h.requireCSRF, h.deleteAccount)
-}
-
-func (h *Handler) firebaseGoogle(c *gin.Context) {
+// FirebaseGoogle signs in, links, or reauthenticates a Firebase Google identity.
+func (h *AuthHandler) FirebaseGoogle(c *gin.Context) {
 	var input dto.FirebaseRequest
 	if !readJSON(c, &input) {
 		return
@@ -128,7 +113,8 @@ func freshFirebaseAuthentication(authenticatedAt, now time.Time) bool {
 	return !authenticatedAt.Before(now.Add(-5*time.Minute)) && !authenticatedAt.After(now.Add(30*time.Second))
 }
 
-func (h *Handler) register(c *gin.Context) {
+// Register creates an email and password account.
+func (h *AuthHandler) Register(c *gin.Context) {
 	var input dto.RegisterRequest
 	if !readJSON(c, &input) {
 		return
@@ -144,7 +130,8 @@ func (h *Handler) register(c *gin.Context) {
 	writeNoContent(c, err)
 }
 
-func (h *Handler) verifyEmail(c *gin.Context) {
+// VerifyEmail consumes an email verification token.
+func (h *AuthHandler) VerifyEmail(c *gin.Context) {
 	var input dto.PasswordTokenRequest
 	if !readJSON(c, &input) {
 		return
@@ -157,7 +144,7 @@ func (h *Handler) verifyEmail(c *gin.Context) {
 	writeNoContent(c, h.service.VerifyEmail(ctx, input.Token, input.Password))
 }
 
-func (h *Handler) sendEmail(kind string, send func(context.Context, string) error) gin.HandlerFunc {
+func (h *AuthHandler) sendEmail(kind string, send func(context.Context, string) error) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		var input dto.EmailRequest
 		if !readJSON(c, &input) {
@@ -175,7 +162,18 @@ func (h *Handler) sendEmail(kind string, send func(context.Context, string) erro
 	}
 }
 
-func (h *Handler) resetPassword(c *gin.Context) {
+// ResendVerification sends another verification email.
+func (h *AuthHandler) ResendVerification(c *gin.Context) {
+	h.sendEmail("resend", h.service.ResendVerification)(c)
+}
+
+// ForgotPassword starts password recovery without revealing account existence.
+func (h *AuthHandler) ForgotPassword(c *gin.Context) {
+	h.sendEmail("forgot", h.service.ForgotPassword)(c)
+}
+
+// ResetPassword consumes a password recovery token.
+func (h *AuthHandler) ResetPassword(c *gin.Context) {
 	var input dto.PasswordTokenRequest
 	if !readJSON(c, &input) {
 		return
@@ -188,7 +186,8 @@ func (h *Handler) resetPassword(c *gin.Context) {
 	writeNoContent(c, h.service.ResetPassword(ctx, input.Token, input.Password))
 }
 
-func (h *Handler) login(c *gin.Context) {
+// Login creates a browser session.
+func (h *AuthHandler) Login(c *gin.Context) {
 	var input dto.LoginRequest
 	if !readJSON(c, &input) {
 		return
@@ -202,7 +201,8 @@ func (h *Handler) login(c *gin.Context) {
 	h.writeSession(c, session, err)
 }
 
-func (h *Handler) refresh(c *gin.Context) {
+// Refresh rotates a browser session.
+func (h *AuthHandler) Refresh(c *gin.Context) {
 	ctx, cancel := authContext(c)
 	defer cancel()
 	if !h.allow(c, ctx, "refresh", "", 0) {
@@ -216,7 +216,8 @@ func (h *Handler) refresh(c *gin.Context) {
 	h.writeSession(c, session, err)
 }
 
-func (h *Handler) logout(c *gin.Context) {
+// Logout revokes the current browser session.
+func (h *AuthHandler) Logout(c *gin.Context) {
 	ctx, cancel := authContext(c)
 	defer cancel()
 	if !h.allow(c, ctx, "logout", "", 0) {
@@ -229,7 +230,8 @@ func (h *Handler) logout(c *gin.Context) {
 	writeNoContent(c, err)
 }
 
-func (h *Handler) reauthenticate(c *gin.Context) {
+// Reauthenticate marks the current session as recently authenticated.
+func (h *AuthHandler) Reauthenticate(c *gin.Context) {
 	var input dto.ReauthenticateRequest
 	if !readJSON(c, &input) {
 		return
@@ -247,7 +249,8 @@ func (h *Handler) reauthenticate(c *gin.Context) {
 	writeNoContent(c, h.service.Reauthenticate(ctx, h.accessCookie(c), input.Password))
 }
 
-func (h *Handler) profile(c *gin.Context) {
+// Profile returns the current user profile.
+func (h *AuthHandler) Profile(c *gin.Context) {
 	ctx, cancel := authContext(c)
 	defer cancel()
 	user, err := h.service.Profile(ctx, h.accessCookie(c))
@@ -258,7 +261,8 @@ func (h *Handler) profile(c *gin.Context) {
 	response.Success(c, http.StatusOK, user)
 }
 
-func (h *Handler) updateProfile(c *gin.Context) {
+// UpdateProfile changes the current user profile.
+func (h *AuthHandler) UpdateProfile(c *gin.Context) {
 	var input dto.ProfileUpdateRequest
 	if !readJSON(c, &input) {
 		return
@@ -273,7 +277,8 @@ func (h *Handler) updateProfile(c *gin.Context) {
 	response.Success(c, http.StatusOK, user)
 }
 
-func (h *Handler) deleteAccount(c *gin.Context) {
+// DeleteAccount removes the current account after service-level authorization.
+func (h *AuthHandler) DeleteAccount(c *gin.Context) {
 	ctx, cancel := authContext(c)
 	defer cancel()
 	err := h.service.DeleteAccount(ctx, h.accessCookie(c))
@@ -283,7 +288,7 @@ func (h *Handler) deleteAccount(c *gin.Context) {
 	writeNoContent(c, err)
 }
 
-func (h *Handler) writeSession(c *gin.Context, session service.Session, err error) {
+func (h *AuthHandler) writeSession(c *gin.Context, session service.Session, err error) {
 	if err != nil {
 		writeError(c, err)
 		return

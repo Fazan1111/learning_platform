@@ -8,6 +8,8 @@ import (
 	"gorm.io/gorm/clause"
 )
 
+const listAllBatchSize = 500
+
 // Repo provides common persistence operations for models with a BaseID.
 type Repo[T any] struct {
 	db *gorm.DB
@@ -46,6 +48,22 @@ func (r Repo[T]) List(ctx context.Context, offset, limit int) ([]T, error) {
 	var entities []T
 	result := r.db.WithContext(ctx).Order("id").Offset(offset).Limit(limit).Find(&entities)
 	return entities, result.Error
+}
+
+// ListAll reads every entity in stable primary-key order. It uses keyset
+// batches so large tables do not require one unbounded database result set.
+func (r Repo[T]) ListAll(ctx context.Context) ([]T, error) {
+	entities := make([]T, 0)
+	batch := make([]T, 0, listAllBatchSize)
+
+	result := r.db.WithContext(ctx).FindInBatches(&batch, listAllBatchSize, func(_ *gorm.DB, _ int) error {
+		entities = append(entities, batch...)
+		return nil
+	})
+	if result.Error != nil {
+		return nil, result.Error
+	}
+	return entities, nil
 }
 
 // UpdateByID applies caller-validated changes, including explicit zero values.

@@ -11,13 +11,17 @@ import (
 
 var ErrNotPublished = errors.New("learning resource is not published")
 
-type State struct {
+// LearningStateRepository persists learner progress, follows, and bookmarks.
+type LearningStateRepository struct {
 	db *gorm.DB
 }
 
-func NewState(db *gorm.DB) *State { return &State{db: db} }
+// NewLearningStateRepository creates a PostgreSQL-backed learning-state repository.
+func NewLearningStateRepository(db *gorm.DB) *LearningStateRepository {
+	return &LearningStateRepository{db: db}
+}
 
-func (r *State) FollowPath(ctx context.Context, userID, pathID string) error {
+func (r *LearningStateRepository) FollowPath(ctx context.Context, userID, pathID string) error {
 	result := r.db.WithContext(ctx).Exec(`
 		INSERT INTO user_learning_paths (user_id, path_id, followed_at)
 		SELECT ?, p.id, NOW() FROM learning_paths p
@@ -25,16 +29,16 @@ func (r *State) FollowPath(ctx context.Context, userID, pathID string) error {
 		WHERE p.id = ? AND p.status = 'published'
 		ON CONFLICT (user_id, path_id) DO UPDATE
 		SET followed_at = user_learning_paths.followed_at`, userID, pathID)
-	return publishedWrite(result)
+	return requirePublishedWrite(result)
 }
 
-func (r *State) UnfollowPath(ctx context.Context, userID, pathID string) error {
+func (r *LearningStateRepository) UnfollowPath(ctx context.Context, userID, pathID string) error {
 	return r.db.WithContext(ctx).Exec(
 		"DELETE FROM user_learning_paths WHERE user_id = ? AND path_id = ?", userID, pathID,
 	).Error
 }
 
-func (r *State) OpenLesson(ctx context.Context, userID, lessonID string) error {
+func (r *LearningStateRepository) OpenLesson(ctx context.Context, userID, lessonID string) error {
 	result := r.db.WithContext(ctx).Exec(`
 		INSERT INTO lesson_progress (user_id, lesson_id, first_opened_at, last_opened_at)
 		SELECT ?, l.id, NOW(), NOW() FROM lessons l
@@ -43,10 +47,10 @@ func (r *State) OpenLesson(ctx context.Context, userID, lessonID string) error {
 		JOIN domains d ON d.id = c.domain_id AND d.status = 'published'
 		WHERE l.id = ? AND l.status = 'published'
 		ON CONFLICT (user_id, lesson_id) DO UPDATE SET last_opened_at = EXCLUDED.last_opened_at`, userID, lessonID)
-	return publishedWrite(result)
+	return requirePublishedWrite(result)
 }
 
-func (r *State) CompleteLesson(ctx context.Context, userID, lessonID string) error {
+func (r *LearningStateRepository) CompleteLesson(ctx context.Context, userID, lessonID string) error {
 	result := r.db.WithContext(ctx).Exec(`
 		INSERT INTO lesson_progress (user_id, lesson_id, first_opened_at, last_opened_at, completed_at)
 		SELECT ?, l.id, NOW(), NOW(), NOW() FROM lessons l
@@ -57,10 +61,10 @@ func (r *State) CompleteLesson(ctx context.Context, userID, lessonID string) err
 		ON CONFLICT (user_id, lesson_id) DO UPDATE SET
 			last_opened_at = EXCLUDED.last_opened_at,
 			completed_at = COALESCE(lesson_progress.completed_at, EXCLUDED.completed_at)`, userID, lessonID)
-	return publishedWrite(result)
+	return requirePublishedWrite(result)
 }
 
-func (r *State) AddBookmark(ctx context.Context, userID, lessonID string) error {
+func (r *LearningStateRepository) AddBookmark(ctx context.Context, userID, lessonID string) error {
 	result := r.db.WithContext(ctx).Exec(`
 		INSERT INTO bookmarks (user_id, lesson_id, created_at)
 		SELECT ?, l.id, NOW() FROM lessons l
@@ -70,16 +74,16 @@ func (r *State) AddBookmark(ctx context.Context, userID, lessonID string) error 
 		WHERE l.id = ? AND l.status = 'published'
 		ON CONFLICT (user_id, lesson_id) DO UPDATE
 		SET created_at = bookmarks.created_at`, userID, lessonID)
-	return publishedWrite(result)
+	return requirePublishedWrite(result)
 }
 
-func (r *State) RemoveBookmark(ctx context.Context, userID, lessonID string) error {
+func (r *LearningStateRepository) RemoveBookmark(ctx context.Context, userID, lessonID string) error {
 	return r.db.WithContext(ctx).Exec(
 		"DELETE FROM bookmarks WHERE user_id = ? AND lesson_id = ?", userID, lessonID,
 	).Error
 }
 
-func (r *State) LessonState(ctx context.Context, userID, lessonID string) (dto.LessonState, error) {
+func (r *LearningStateRepository) LessonState(ctx context.Context, userID, lessonID string) (dto.LessonState, error) {
 	var state dto.LessonState
 	result := r.db.WithContext(ctx).Raw(`
 		SELECT l.id AS lesson_id, lp.first_opened_at, lp.last_opened_at, lp.completed_at,
@@ -100,12 +104,14 @@ func (r *State) LessonState(ctx context.Context, userID, lessonID string) (dto.L
 	return state, nil
 }
 
-func (r *State) Progress(ctx context.Context, userID, scope, scopeID string) (dto.ProgressSummary, error) {
-	visible, err := r.scopePublished(ctx, scope, scopeID)
+func (r *LearningStateRepository) Progress(
+	ctx context.Context, userID, scope, scopeID string,
+) (dto.ProgressSummary, error) {
+	published, err := r.isScopePublished(ctx, scope, scopeID)
 	if err != nil {
 		return dto.ProgressSummary{}, err
 	}
-	if !visible {
+	if !published {
 		return dto.ProgressSummary{}, ErrNotPublished
 	}
 
@@ -118,7 +124,7 @@ func (r *State) Progress(ctx context.Context, userID, scope, scopeID string) (dt
 	return result, err
 }
 
-func (r *State) scopePublished(ctx context.Context, scope, scopeID string) (bool, error) {
+func (r *LearningStateRepository) isScopePublished(ctx context.Context, scope, scopeID string) (bool, error) {
 	var published bool
 	query := `SELECT EXISTS (
 		SELECT 1 FROM courses c JOIN domains d ON d.id = c.domain_id AND d.status = 'published'
@@ -132,7 +138,7 @@ func (r *State) scopePublished(ctx context.Context, scope, scopeID string) (bool
 	return published, err
 }
 
-func (r *State) FollowedPaths(
+func (r *LearningStateRepository) FollowedPaths(
 	ctx context.Context, userID, locale string, page, limit int,
 ) (dto.Page[dto.FollowedPath], error) {
 	items := []dto.FollowedPath{}
@@ -149,10 +155,10 @@ func (r *State) FollowedPaths(
 		WHERE up.user_id = ?
 		ORDER BY up.followed_at DESC, p.id
 		OFFSET ? LIMIT ?`, locale, userID, (page-1)*limit, limit+1).Scan(&items)
-	return paged(items, page, limit), result.Error
+	return buildPage(items, page, limit), result.Error
 }
 
-func (r *State) Bookmarks(
+func (r *LearningStateRepository) Bookmarks(
 	ctx context.Context, userID, locale string, page, limit int,
 ) (dto.Page[dto.Bookmark], error) {
 	items := []dto.Bookmark{}
@@ -172,10 +178,10 @@ func (r *State) Bookmarks(
 		WHERE b.user_id = ?
 		ORDER BY b.created_at DESC, l.id
 		OFFSET ? LIMIT ?`, locale, userID, (page-1)*limit, limit+1).Scan(&items)
-	return paged(items, page, limit), result.Error
+	return buildPage(items, page, limit), result.Error
 }
 
-func publishedWrite(result *gorm.DB) error {
+func requirePublishedWrite(result *gorm.DB) error {
 	if result.Error != nil {
 		return result.Error
 	}
@@ -185,7 +191,7 @@ func publishedWrite(result *gorm.DB) error {
 	return nil
 }
 
-func paged[T any](items []T, page, limit int) dto.Page[T] {
+func buildPage[T any](items []T, page, limit int) dto.Page[T] {
 	hasMore := len(items) > limit
 	if hasMore {
 		items = items[:limit]

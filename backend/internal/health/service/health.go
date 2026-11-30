@@ -7,18 +7,24 @@ import (
 	"aipath/backend/internal/health/repo"
 )
 
-// Health checks whether the application can serve requests.
-type Health struct {
+// HealthService defines application readiness use cases.
+type HealthService interface {
+	Ready(context.Context) error
+}
+
+type healthService struct {
 	dependencies repo.Dependencies
 }
 
-// NewHealth builds a health service with its dependency repository.
-func NewHealth(dependencies repo.Dependencies) Health {
-	return Health{dependencies: dependencies}
+var _ HealthService = healthService{}
+
+// NewHealthService builds a health service with its dependency repository.
+func NewHealthService(dependencies repo.Dependencies) HealthService {
+	return healthService{dependencies: dependencies}
 }
 
 // Ready checks dependencies within a deadline derived from the request.
-func (s Health) Ready(ctx context.Context) error {
+func (s healthService) Ready(ctx context.Context) error {
 	ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
 	defer cancel()
 	return s.dependencies.Check(ctx)

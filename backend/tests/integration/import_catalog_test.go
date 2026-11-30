@@ -41,16 +41,16 @@ func testSecondDomainImport(t *testing.T, ctx context.Context, db *gorm.DB) {
 		}
 	}
 
-	public := repo.NewPublic(db)
+	publicCatalogRepository := repo.NewPublicCatalogRepository(db)
 	for _, slug := range []string{"synthetic-sql-path", "synthetic-shared-sql-path"} {
-		path, err := public.Path(ctx, dto.Identifier{Value: slug}, "en")
+		path, err := publicCatalogRepository.Path(ctx, dto.Identifier{Value: slug}, "en")
 		if err != nil || len(path.Courses) != 1 || path.Courses[0].Slug != "synthetic-sql" {
 			t.Fatalf("path %s did not reuse the SQL course: %v, %v", slug, path.Courses, err)
 		}
 	}
 	for _, locale := range []string{"en", "km", "ms", "ar"} {
 		lessonID := "77813273-91e1-4a50-bf53-773fdf470007"
-		lesson, err := public.Lesson(ctx, lessonID, locale)
+		lesson, err := publicCatalogRepository.Lesson(ctx, lessonID, locale)
 		if err != nil || lesson.ResolvedLocale != locale || lesson.Body == "" {
 			t.Fatalf("imported lesson %s is unavailable: %v", locale, err)
 		}

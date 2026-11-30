@@ -18,7 +18,7 @@ const (
 )
 
 // SignInFirebaseGoogle starts a session using claims verified by the Firebase boundary.
-func (s *Service) SignInFirebaseGoogle(
+func (s *authService) SignInFirebaseGoogle(
 	ctx context.Context, subject, email, displayName, locale string,
 ) (Session, error) {
 	email, err := NormalizeEmail(email)
@@ -34,7 +34,7 @@ func (s *Service) SignInFirebaseGoogle(
 	}
 
 	var session Session
-	err = s.store.WithContext(ctx).Transaction(func(tx repo.Store) error {
+	err = s.store.WithContext(ctx).Transaction(func(tx repo.AuthRepository) error {
 		identity, err := tx.FirebaseGoogleIdentity(subject)
 		if err == nil {
 			user, err := tx.LockUser(identity.UserID)
@@ -75,7 +75,9 @@ func (s *Service) SignInFirebaseGoogle(
 }
 
 // CompleteFirebaseGoogleAction links or reauthenticates an active AIPath session.
-func (s *Service) CompleteFirebaseGoogleAction(ctx context.Context, sessionID, intent, subject, email string) error {
+func (s *authService) CompleteFirebaseGoogleAction(
+	ctx context.Context, sessionID, intent, subject, email string,
+) error {
 	if !validID(sessionID) || !validProviderSubject(subject) ||
 		(intent != FirebaseIntentReauth && intent != FirebaseIntentLink) {
 		return ErrInvalidInput
@@ -90,7 +92,7 @@ func (s *Service) CompleteFirebaseGoogleAction(ctx context.Context, sessionID, i
 		return authReadError(err)
 	}
 
-	err = store.Transaction(func(tx repo.Store) error {
+	err = store.Transaction(func(tx repo.AuthRepository) error {
 		user, err := tx.LockUser(candidate.UserID)
 		if err := requireVerified(user, err); err != nil {
 			return err

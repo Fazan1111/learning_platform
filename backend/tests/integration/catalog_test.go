@@ -135,6 +135,15 @@ func TestCatalogMigrationAllowsCrossDomainCourseReuse(t *testing.T) {
 		if err != nil || len(page) != 3 {
 			t.Fatalf("list got %d rows with error %v, want three rows", len(page), err)
 		}
+		all, err := repository.ListAll(ctx)
+		if err != nil || len(all) != 3 {
+			t.Fatalf("list all got %d rows with error %v, want three rows", len(all), err)
+		}
+		for i := 1; i < len(all); i++ {
+			if all[i-1].ID >= all[i].ID {
+				t.Fatalf("list all is not in stable ID order: %q before %q", all[i-1].ID, all[i].ID)
+			}
+		}
 		if err := repository.DeleteByID(ctx, domain.ID); err != nil {
 			t.Fatal(err)
 		}

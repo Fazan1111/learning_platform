@@ -14,13 +14,6 @@ import (
 
 	appDocs "aipath/backend/cmd/app/docs"
 	"aipath/backend/config"
-	authFirebase "aipath/backend/internal/auth/firebase"
-	authHandler "aipath/backend/internal/auth/handler"
-	authMail "aipath/backend/internal/auth/mail"
-	authService "aipath/backend/internal/auth/service"
-	learningHandler "aipath/backend/internal/learning/handler"
-	learningRepo "aipath/backend/internal/learning/repo"
-	learningService "aipath/backend/internal/learning/service"
 	"aipath/backend/pkg/db"
 	"aipath/backend/pkg/redis"
 	"aipath/backend/routers"
@@ -63,25 +56,10 @@ func run() error {
 	defer cache.Close()
 
 	gin.SetMode(gin.ReleaseMode)
-	options := []routers.Option{routers.WithPublicCatalog(orm)}
-	if app.Auth.Enabled {
-		mailer, err := authMail.FromEnvironment(app.Auth.Origin, app.Auth.SecureCookies)
-		if err != nil {
-			return err
-		}
-		provider, err := authFirebase.NewProvider(os.Getenv("FIREBASE_PROJECT_ID"))
-		if err != nil {
-			return err
-		}
-		auth := authService.New(orm, app.Auth.SigningKey, app.Auth.Origin, mailer)
-		handler := authHandler.New(auth, cache, app.Auth.Origin, app.Auth.SecureCookies, provider)
-		learning := learningHandler.NewState(learningService.NewState(learningRepo.NewState(orm)))
-		options = append(options, routers.WithAuthentication(handler), routers.WithLearnerState(handler, learning))
-	}
-
-	router, err := routers.New(app.Environment == "production", database.PingContext, func(ctx context.Context) error {
-		return cache.Ping(ctx).Err()
-	}, options...)
+	router, err := routers.NewRouter(
+		app.Environment == "production", database.PingContext, func(ctx context.Context) error {
+			return cache.Ping(ctx).Err()
+		}, routers.ModuleDependencies{Database: orm, Cache: cache, Auth: app.Auth})
 	if err != nil {
 		return err
 	}

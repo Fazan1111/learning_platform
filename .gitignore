@@ -11,4 +11,7 @@ coverage/
 
 content/
 docs/
+!/docs/
+/docs/*
+!/docs/03-backend.md
 .pnpm-store/*

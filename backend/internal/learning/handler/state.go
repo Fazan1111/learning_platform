@@ -11,7 +11,6 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"aipath/backend/internal/learning/repo"
 	"aipath/backend/internal/learning/service"
 	"aipath/backend/pkg/response"
 	"aipath/backend/pkg/utils"
@@ -20,82 +19,97 @@ import (
 
 const requestTimeout = 4 * time.Second
 
-type State struct {
-	service *service.State
+// LearningStateHandler handles learner progress, follows, and bookmark requests.
+type LearningStateHandler struct {
+	service service.LearningStateService
 }
 
-func NewState(state *service.State) *State { return &State{service: state} }
-
-func (h *State) Register(router *gin.RouterGroup, requireUser, requireCSRF gin.HandlerFunc) {
-	protected := router.Group("", requireUser)
-	protected.GET("/me/learning-paths", h.followedPaths)
-	protected.PUT("/me/learning-paths/:id", requireCSRF, h.pathMutation(true))
-	protected.DELETE("/me/learning-paths/:id", requireCSRF, h.pathMutation(false))
-	protected.GET("/me/progress", h.progress)
-	protected.GET("/me/progress/:lessonId", h.lessonState)
-	protected.PUT("/me/progress/:lessonId/opened", requireCSRF, h.lessonMutation("opened"))
-	protected.PUT("/me/progress/:lessonId/completed", requireCSRF, h.lessonMutation("completed"))
-	protected.GET("/me/bookmarks", h.bookmarks)
-	protected.PUT("/me/bookmarks/:lessonId", requireCSRF, h.bookmarkMutation(true))
-	protected.DELETE("/me/bookmarks/:lessonId", requireCSRF, h.bookmarkMutation(false))
+// NewLearningStateHandler constructs the learner-state HTTP handler.
+func NewLearningStateHandler(stateService service.LearningStateService) *LearningStateHandler {
+	return &LearningStateHandler{service: stateService}
 }
 
-func (h *State) pathMutation(follow bool) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		userID, resourceID, ok := mutationIDs(c, "id")
-		if !ok {
-			return
-		}
-		ctx, cancel := stateContext(c)
-		defer cancel()
-		var err error
-		if follow {
-			err = h.service.FollowPath(ctx, userID, resourceID)
-		} else {
-			err = h.service.UnfollowPath(ctx, userID, resourceID)
-		}
-		writeNoContent(c, err)
+// FollowPath adds a learning path to the current user's dashboard.
+func (h *LearningStateHandler) FollowPath(c *gin.Context) {
+	h.pathMutation(c, true)
+}
+
+// UnfollowPath removes a learning path from the current user's dashboard.
+func (h *LearningStateHandler) UnfollowPath(c *gin.Context) {
+	h.pathMutation(c, false)
+}
+
+func (h *LearningStateHandler) pathMutation(c *gin.Context, follow bool) {
+	userID, resourceID, ok := readMutationIDs(c, "id")
+	if !ok {
+		return
 	}
-}
-
-func (h *State) lessonMutation(kind string) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		userID, lessonID, ok := mutationIDs(c, "lessonId")
-		if !ok {
-			return
-		}
-		ctx, cancel := stateContext(c)
-		defer cancel()
-		var err error
-		if kind == "opened" {
-			err = h.service.OpenLesson(ctx, userID, lessonID)
-		} else {
-			err = h.service.CompleteLesson(ctx, userID, lessonID)
-		}
-		writeNoContent(c, err)
+	ctx, cancel := stateContext(c)
+	defer cancel()
+	var err error
+	if follow {
+		err = h.service.FollowPath(ctx, userID, resourceID)
+	} else {
+		err = h.service.UnfollowPath(ctx, userID, resourceID)
 	}
+	writeNoContent(c, err)
 }
 
-func (h *State) bookmarkMutation(add bool) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		userID, lessonID, ok := mutationIDs(c, "lessonId")
-		if !ok {
-			return
-		}
-		ctx, cancel := stateContext(c)
-		defer cancel()
-		var err error
-		if add {
-			err = h.service.AddBookmark(ctx, userID, lessonID)
-		} else {
-			err = h.service.RemoveBookmark(ctx, userID, lessonID)
-		}
-		writeNoContent(c, err)
+// OpenLesson records that the current user opened a lesson.
+func (h *LearningStateHandler) OpenLesson(c *gin.Context) {
+	h.lessonMutation(c, false)
+}
+
+// CompleteLesson marks a lesson complete for the current user.
+func (h *LearningStateHandler) CompleteLesson(c *gin.Context) {
+	h.lessonMutation(c, true)
+}
+
+func (h *LearningStateHandler) lessonMutation(c *gin.Context, complete bool) {
+	userID, lessonID, ok := readMutationIDs(c, "lessonId")
+	if !ok {
+		return
 	}
+	ctx, cancel := stateContext(c)
+	defer cancel()
+	var err error
+	if complete {
+		err = h.service.CompleteLesson(ctx, userID, lessonID)
+	} else {
+		err = h.service.OpenLesson(ctx, userID, lessonID)
+	}
+	writeNoContent(c, err)
 }
 
-func (h *State) lessonState(c *gin.Context) {
-	userID, lessonID, ok := mutationIDs(c, "lessonId")
+// AddBookmark bookmarks a lesson for the current user.
+func (h *LearningStateHandler) AddBookmark(c *gin.Context) {
+	h.bookmarkMutation(c, true)
+}
+
+// RemoveBookmark removes a lesson bookmark for the current user.
+func (h *LearningStateHandler) RemoveBookmark(c *gin.Context) {
+	h.bookmarkMutation(c, false)
+}
+
+func (h *LearningStateHandler) bookmarkMutation(c *gin.Context, add bool) {
+	userID, lessonID, ok := readMutationIDs(c, "lessonId")
+	if !ok {
+		return
+	}
+	ctx, cancel := stateContext(c)
+	defer cancel()
+	var err error
+	if add {
+		err = h.service.AddBookmark(ctx, userID, lessonID)
+	} else {
+		err = h.service.RemoveBookmark(ctx, userID, lessonID)
+	}
+	writeNoContent(c, err)
+}
+
+// LessonState returns the current user's state for one lesson.
+func (h *LearningStateHandler) LessonState(c *gin.Context) {
+	userID, lessonID, ok := readMutationIDs(c, "lessonId")
 	if !ok {
 		return
 	}
@@ -109,7 +123,8 @@ func (h *State) lessonState(c *gin.Context) {
 	writeJSON(c, result, err)
 }
 
-func (h *State) progress(c *gin.Context) {
+// Progress returns course or path progress for the current user.
+func (h *LearningStateHandler) Progress(c *gin.Context) {
 	userID, ok := actor.UserID(c)
 	if !ok {
 		writeError(c, service.ErrInvalidQuery)
@@ -120,9 +135,9 @@ func (h *State) progress(c *gin.Context) {
 		writeError(c, service.ErrInvalidQuery)
 		return
 	}
-	scope, scopeID := "course", single(values, "courseId")
+	scope, scopeID := "course", singleQueryValue(values, "courseId")
 	if scopeID == "" {
-		scope, scopeID = "path", single(values, "pathId")
+		scope, scopeID = "path", singleQueryValue(values, "pathId")
 	}
 	if !validID(scopeID) {
 		writeError(c, service.ErrInvalidQuery)
@@ -134,8 +149,9 @@ func (h *State) progress(c *gin.Context) {
 	writeJSON(c, result, err)
 }
 
-func (h *State) followedPaths(c *gin.Context) {
-	userID, locale, page, limit, ok := listParameters(c)
+// FollowedPaths lists paths followed by the current user.
+func (h *LearningStateHandler) FollowedPaths(c *gin.Context) {
+	userID, locale, page, limit, ok := readListParameters(c)
 	if !ok {
 		return
 	}
@@ -145,8 +161,9 @@ func (h *State) followedPaths(c *gin.Context) {
 	writeJSON(c, result, err)
 }
 
-func (h *State) bookmarks(c *gin.Context) {
-	userID, locale, page, limit, ok := listParameters(c)
+// Bookmarks lists lessons bookmarked by the current user.
+func (h *LearningStateHandler) Bookmarks(c *gin.Context) {
+	userID, locale, page, limit, ok := readListParameters(c)
 	if !ok {
 		return
 	}
@@ -156,7 +173,7 @@ func (h *State) bookmarks(c *gin.Context) {
 	writeJSON(c, result, err)
 }
 
-func listParameters(c *gin.Context) (string, string, int, int, bool) {
+func readListParameters(c *gin.Context) (string, string, int, int, bool) {
 	userID, ok := actor.UserID(c)
 	if !ok {
 		writeError(c, service.ErrInvalidQuery)
@@ -173,7 +190,7 @@ func listParameters(c *gin.Context) (string, string, int, int, bool) {
 			return "", "", 0, 0, false
 		}
 	}
-	locale := single(values, "locale")
+	locale := singleQueryValue(values, "locale")
 	if locale == "" {
 		locale = "en"
 	}
@@ -181,8 +198,8 @@ func listParameters(c *gin.Context) (string, string, int, int, bool) {
 		writeError(c, service.ErrInvalidQuery)
 		return "", "", 0, 0, false
 	}
-	page, pageOK := utils.BoundedInt(single(values, "page"), 1, 10000, 1)
-	limit, limitOK := utils.BoundedInt(single(values, "limit"), 1, 100, 20)
+	page, pageOK := utils.BoundedInt(singleQueryValue(values, "page"), 1, 10000, 1)
+	limit, limitOK := utils.BoundedInt(singleQueryValue(values, "limit"), 1, 100, 20)
 	if !pageOK || !limitOK {
 		writeError(c, service.ErrInvalidQuery)
 		return "", "", 0, 0, false
@@ -190,7 +207,7 @@ func listParameters(c *gin.Context) (string, string, int, int, bool) {
 	return userID, locale, page, limit, true
 }
 
-func mutationIDs(c *gin.Context, name string) (string, string, bool) {
+func readMutationIDs(c *gin.Context, name string) (string, string, bool) {
 	userID, ok := actor.UserID(c)
 	resourceID := c.Param(name)
 	if !ok || !validID(resourceID) || c.Request.URL.RawQuery != "" {
@@ -200,7 +217,7 @@ func mutationIDs(c *gin.Context, name string) (string, string, bool) {
 	return userID, resourceID, true
 }
 
-func single(values url.Values, key string) string {
+func singleQueryValue(values url.Values, key string) string {
 	items := values[key]
 	if len(items) != 1 {
 		return ""
@@ -240,7 +257,7 @@ func writeError(c *gin.Context, err error) {
 	switch {
 	case errors.Is(err, service.ErrInvalidQuery):
 		response.Error(c, http.StatusBadRequest, "INVALID_LEARNING_REQUEST", "Invalid learning request")
-	case errors.Is(err, repo.ErrNotPublished):
+	case errors.Is(err, service.ErrNotPublished):
 		response.Error(c, http.StatusNotFound, "LEARNING_RESOURCE_NOT_FOUND", "Learning resource not found")
 	case errors.Is(err, context.Canceled), errors.Is(err, context.DeadlineExceeded):
 		response.Error(c, http.StatusServiceUnavailable, "DEPENDENCY_UNAVAILABLE", "Learning state is unavailable")

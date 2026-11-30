@@ -37,7 +37,7 @@ type claims struct {
 	jwt.RegisteredClaims
 }
 
-func (s *Service) accessToken(userID, sessionID string, now, expires time.Time) (string, error) {
+func (s *authService) accessToken(userID, sessionID string, now, expires time.Time) (string, error) {
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims{
 		SessionID: sessionID,
 		RegisteredClaims: jwt.RegisteredClaims{
@@ -51,7 +51,7 @@ func (s *Service) accessToken(userID, sessionID string, now, expires time.Time) 
 	return token.SignedString(s.signingKey)
 }
 
-func (s *Service) sessionClaims(raw string, allowExpired bool) (claims, error) {
+func (s *authService) sessionClaims(raw string, allowExpired bool) (claims, error) {
 	var result claims
 	if len(raw) > 1024 || raw == "" {
 		return result, ErrAuthentication
@@ -79,7 +79,7 @@ func (s *Service) sessionClaims(raw string, allowExpired bool) (claims, error) {
 }
 
 // BrowserProof binds browser nonces and rate-limit keys to this deployment.
-func (s *Service) BrowserProof(purpose, value string) string {
+func (s *authService) BrowserProof(purpose, value string) string {
 	mac := hmac.New(sha256.New, s.signingKey)
 	mac.Write([]byte("aipath-auth:" + purpose + ":" + value))
 	return base64.RawURLEncoding.EncodeToString(mac.Sum(nil))
@@ -127,7 +127,7 @@ func validPassword(password string) bool {
 	return len(password) <= maxPasswordBytes && utf8.ValidString(password) && utf8.RuneCountInString(password) >= 15
 }
 
-func (s *Service) derive(ctx context.Context, password string, salt []byte) ([]byte, error) {
+func (s *authService) derive(ctx context.Context, password string, salt []byte) ([]byte, error) {
 	select {
 	case s.hashing <- struct{}{}:
 		defer func() { <-s.hashing }()
@@ -137,7 +137,7 @@ func (s *Service) derive(ctx context.Context, password string, salt []byte) ([]b
 	return argon2.IDKey([]byte(password), salt, argonIterations, argonMemory, argonParallelism, 32), nil
 }
 
-func (s *Service) hashPassword(ctx context.Context, password string) (string, error) {
+func (s *authService) hashPassword(ctx context.Context, password string) (string, error) {
 	salt := randomBytes(10)
 	hash, err := s.derive(ctx, password, salt)
 	if err != nil {
@@ -147,7 +147,7 @@ func (s *Service) hashPassword(ctx context.Context, password string) (string, er
 	return passwordHashPrefix + encoding.EncodeToString(salt) + "$" + encoding.EncodeToString(hash), nil
 }
 
-func (s *Service) verifyPassword(ctx context.Context, password string, encoded *string) (bool, error) {
+func (s *authService) verifyPassword(ctx context.Context, password string, encoded *string) (bool, error) {
 	salt, expected := make([]byte, 10), make([]byte, 32)
 	usable := false
 	if encoded != nil && strings.HasPrefix(*encoded, passwordHashPrefix) {

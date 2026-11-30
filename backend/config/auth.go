@@ -12,10 +12,11 @@ import (
 
 // Auth contains the browser authentication settings.
 type Auth struct {
-	Enabled       bool
-	SigningKey    []byte
-	Origin        string
-	SecureCookies bool
+	Enabled           bool
+	SigningKey        []byte
+	Origin            string
+	SecureCookies     bool
+	FirebaseProjectID string
 }
 
 // LoadAuth returns disabled settings when authentication has not been enabled.
@@ -57,5 +58,8 @@ func LoadAuth() (Auth, error) {
 		}
 	}
 
-	return Auth{Enabled: true, SigningKey: key, Origin: origin.Scheme + "://" + origin.Host, SecureCookies: secure}, nil
+	return Auth{
+		Enabled: true, SigningKey: key, Origin: origin.Scheme + "://" + origin.Host, SecureCookies: secure,
+		FirebaseProjectID: strings.TrimSpace(os.Getenv("FIREBASE_PROJECT_ID")),
+	}, nil
 }

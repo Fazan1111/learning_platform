@@ -51,8 +51,28 @@ type Session struct {
 	RefreshExpiresAt time.Time
 }
 
-type Service struct {
-	store      repo.Store
+// AuthService defines authentication, session, and account use cases used by HTTP handlers.
+type AuthService interface {
+	BrowserProof(string, string) string
+	Register(context.Context, string, string, string, string) error
+	VerifyEmail(context.Context, string, string) error
+	ResendVerification(context.Context, string) error
+	ForgotPassword(context.Context, string) error
+	ResetPassword(context.Context, string, string) error
+	Login(context.Context, string, string) (Session, error)
+	Refresh(context.Context, string) (Session, error)
+	Logout(context.Context, string) error
+	Profile(context.Context, string) (Profile, error)
+	UpdateProfile(context.Context, string, *string, *string) (Profile, error)
+	Reauthenticate(context.Context, string, string) error
+	DeleteAccount(context.Context, string) error
+	ActorSessionID(context.Context, string, bool) (string, error)
+	SignInFirebaseGoogle(context.Context, string, string, string, string) (Session, error)
+	CompleteFirebaseGoogleAction(context.Context, string, string, string, string) error
+}
+
+type authService struct {
+	store      repo.AuthRepository
 	signingKey []byte
 	issuer     string
 	mailer     Mailer
@@ -60,14 +80,17 @@ type Service struct {
 	mailSlots  chan struct{}
 }
 
-func New(db *gorm.DB, signingKey []byte, issuer string, mailer Mailer) *Service {
-	return &Service{
-		store: repo.New(db), signingKey: append([]byte{}, signingKey...), issuer: issuer, mailer: mailer,
+var _ AuthService = (*authService)(nil)
+
+// NewAuthService constructs the authentication service.
+func NewAuthService(db *gorm.DB, signingKey []byte, issuer string, mailer Mailer) AuthService {
+	return &authService{
+		store: repo.NewAuthRepository(db), signingKey: append([]byte{}, signingKey...), issuer: issuer, mailer: mailer,
 		hashing: make(chan struct{}, 4), mailSlots: make(chan struct{}, 8),
 	}
 }
 
-func (s *Service) Register(ctx context.Context, email, password, displayName, locale string) error {
+func (s *authService) Register(ctx context.Context, email, password, displayName, locale string) error {
 	email, err := NormalizeEmail(email)
 	if err != nil || !validDisplayName(displayName) || !validPassword(password) {
 		return ErrInvalidInput
@@ -85,7 +108,7 @@ func (s *Service) Register(ctx context.Context, email, password, displayName, lo
 		PasswordHash: &passwordHash, Locale: locale, Status: active,
 	}
 	var raw string
-	err = s.store.WithContext(ctx).Transaction(func(tx repo.Store) error {
+	err = s.store.WithContext(ctx).Transaction(func(tx repo.AuthRepository) error {
 		created, err := tx.CreateUser(&user)
 		if err != nil || !created {
 			return err
@@ -99,15 +122,15 @@ func (s *Service) Register(ctx context.Context, email, password, displayName, lo
 	return err
 }
 
-func (s *Service) ResendVerification(ctx context.Context, email string) error {
+func (s *authService) ResendVerification(ctx context.Context, email string) error {
 	return s.issueEmailToken(ctx, email, VerificationPurpose)
 }
 
-func (s *Service) ForgotPassword(ctx context.Context, email string) error {
+func (s *authService) ForgotPassword(ctx context.Context, email string) error {
 	return s.issueEmailToken(ctx, email, ResetPurpose)
 }
 
-func (s *Service) issueEmailToken(ctx context.Context, address, purpose string) error {
+func (s *authService) issueEmailToken(ctx context.Context, address, purpose string) error {
 	email, err := NormalizeEmail(address)
 	if err != nil {
 		return err
@@ -122,7 +145,7 @@ func (s *Service) issueEmailToken(ctx context.Context, address, purpose string) 
 	}
 
 	var raw string
-	err = store.Transaction(func(tx repo.Store) error {
+	err = store.Transaction(func(tx repo.AuthRepository) error {
 		current, err := tx.LockUser(user.ID)
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil
@@ -143,30 +166,34 @@ func (s *Service) issueEmailToken(ctx context.Context, address, purpose string) 
 	return err
 }
 
-func (s *Service) VerifyEmail(ctx context.Context, raw, password string) error {
+func (s *authService) VerifyEmail(ctx context.Context, raw, password string) error {
 	if len(password) > maxPasswordBytes || password == "" {
 		return ErrInvalidInput
 	}
-	return s.consumeEmailToken(ctx, raw, VerificationPurpose, func(tx repo.Store, user model.User, now time.Time) error {
-		if user.EmailVerifiedAt != nil {
-			return ErrInvalidToken
-		}
-		match, err := s.verifyPassword(ctx, password, user.PasswordHash)
-		if err != nil {
-			return err
-		}
-		if !match {
-			return ErrInvalidToken
-		}
-		return tx.UpdateUser(user.ID, map[string]any{"email_verified_at": now})
-	})
+	return s.consumeEmailToken(
+		ctx, raw, VerificationPurpose, func(tx repo.AuthRepository, user model.User, now time.Time) error {
+			if user.EmailVerifiedAt != nil {
+				return ErrInvalidToken
+			}
+			match, err := s.verifyPassword(ctx, password, user.PasswordHash)
+			if err != nil {
+				return err
+			}
+			if !match {
+				return ErrInvalidToken
+			}
+			return tx.UpdateUser(user.ID, map[string]any{"email_verified_at": now})
+		},
+	)
 }
 
-func (s *Service) ResetPassword(ctx context.Context, raw, password string) error {
+func (s *authService) ResetPassword(ctx context.Context, raw, password string) error {
 	if !validPassword(password) {
 		return ErrInvalidInput
 	}
-	return s.consumeEmailToken(ctx, raw, ResetPurpose, func(tx repo.Store, user model.User, now time.Time) error {
+	return s.consumeEmailToken(ctx, raw, ResetPurpose, func(
+		tx repo.AuthRepository, user model.User, now time.Time,
+	) error {
 		if user.PasswordHash == nil {
 			return ErrInvalidToken
 		}
@@ -189,10 +216,10 @@ func (s *Service) ResetPassword(ctx context.Context, raw, password string) error
 	})
 }
 
-func (s *Service) consumeEmailToken(
+func (s *authService) consumeEmailToken(
 	ctx context.Context,
 	raw, purpose string,
-	consume func(repo.Store, model.User, time.Time) error,
+	consume func(repo.AuthRepository, model.User, time.Time) error,
 ) error {
 	hash, err := tokenHash(raw)
 	if err != nil {
@@ -207,7 +234,7 @@ func (s *Service) consumeEmailToken(
 		return err
 	}
 
-	return store.Transaction(func(tx repo.Store) error {
+	return store.Transaction(func(tx repo.AuthRepository) error {
 		user, err := tx.LockUser(token.UserID)
 		if errors.Is(err, gorm.ErrRecordNotFound) || (err == nil && user.Status != active) {
 			return ErrInvalidToken
@@ -233,7 +260,7 @@ func (s *Service) consumeEmailToken(
 	})
 }
 
-func createEmailToken(tx repo.Store, userID, purpose string, now time.Time) (string, error) {
+func createEmailToken(tx repo.AuthRepository, userID, purpose string, now time.Time) (string, error) {
 	raw := randomToken()
 	hash, err := tokenHash(raw)
 	if err != nil {
@@ -248,7 +275,7 @@ func createEmailToken(tx repo.Store, userID, purpose string, now time.Time) (str
 	})
 }
 
-func (s *Service) send(user model.User, purpose, token string) {
+func (s *authService) send(user model.User, purpose, token string) {
 	if token == "" || s.mailer == nil {
 		return
 	}

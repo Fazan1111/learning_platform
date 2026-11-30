@@ -34,7 +34,8 @@ var incrementRate = redis.NewScript(`
 	return count
 `)
 
-func (h *Handler) csrf(c *gin.Context) {
+// CSRF returns a browser CSRF proof.
+func (h *AuthHandler) CSRF(c *gin.Context) {
 	site := c.GetHeader("Sec-Fetch-Site")
 	origin := c.GetHeader("Origin")
 	if !h.fetchSiteAllowed(site, origin) || (origin != "" && !h.originAllowed(origin)) {
@@ -52,7 +53,7 @@ func (h *Handler) csrf(c *gin.Context) {
 	response.Success(c, http.StatusOK, gin.H{"csrfToken": h.service.BrowserProof("csrf", nonce)})
 }
 
-func (h *Handler) requireCSRF(c *gin.Context) {
+func (h *AuthHandler) requireCSRF(c *gin.Context) {
 	origins := c.Request.Header.Values("Origin")
 	proofs := c.Request.Header.Values("X-CSRF-Token")
 	nonce := h.readCookie(c, h.csrfCookieName())
@@ -68,7 +69,7 @@ func (h *Handler) requireCSRF(c *gin.Context) {
 	c.Next()
 }
 
-func (h *Handler) fetchSiteAllowed(site, origin string) bool {
+func (h *AuthHandler) fetchSiteAllowed(site, origin string) bool {
 	switch site {
 	case "", "same-origin", "none":
 		return true
@@ -79,7 +80,7 @@ func (h *Handler) fetchSiteAllowed(site, origin string) bool {
 	}
 }
 
-func (h *Handler) originAllowed(origin string) bool {
+func (h *AuthHandler) originAllowed(origin string) bool {
 	return origin == h.origin || loopbackOriginsMatch(h.origin, origin)
 }
 
@@ -102,51 +103,51 @@ func isLoopbackHost(host string) bool {
 	return host == "localhost" || net.ParseIP(host).IsLoopback()
 }
 
-func (h *Handler) SetSessionCookies(c *gin.Context, session service.Session) {
+func (h *AuthHandler) SetSessionCookies(c *gin.Context, session service.Session) {
 	// JWT authorization still expires at AccessExpiresAt. Keep the signed session reference for logout.
 	h.cookie(c, h.accessCookieName(), session.AccessToken, "/", session.RefreshExpiresAt, 0)
 	h.cookie(c, h.refreshCookieName(), session.RefreshToken, refreshPath, session.RefreshExpiresAt, 0)
 }
 
-func (h *Handler) clearSessionCookies(c *gin.Context) {
+func (h *AuthHandler) clearSessionCookies(c *gin.Context) {
 	expired := time.Unix(1, 0)
 	h.cookie(c, h.accessCookieName(), "", "/", expired, -1)
 	h.cookie(c, h.refreshCookieName(), "", refreshPath, expired, -1)
 }
 
-func (h *Handler) cookie(c *gin.Context, name, value, path string, expiry time.Time, maxAge int) {
+func (h *AuthHandler) cookie(c *gin.Context, name, value, path string, expiry time.Time, maxAge int) {
 	http.SetCookie(c.Writer, &http.Cookie{
 		Name: name, Value: value, Path: path, Expires: expiry, MaxAge: maxAge,
 		HttpOnly: true, Secure: h.secureCookies, SameSite: http.SameSiteLaxMode,
 	})
 }
 
-func (h *Handler) accessCookieName() string {
+func (h *AuthHandler) accessCookieName() string {
 	if h.secureCookies {
 		return "__Host-aipath_access"
 	}
 	return "aipath_access"
 }
 
-func (h *Handler) refreshCookieName() string {
+func (h *AuthHandler) refreshCookieName() string {
 	if h.secureCookies {
 		return "__Secure-aipath_refresh"
 	}
 	return "aipath_refresh"
 }
 
-func (h *Handler) csrfCookieName() string {
+func (h *AuthHandler) csrfCookieName() string {
 	if h.secureCookies {
 		return "__Host-aipath_csrf"
 	}
 	return "aipath_csrf"
 }
 
-func (h *Handler) accessCookie(c *gin.Context) string {
+func (h *AuthHandler) accessCookie(c *gin.Context) string {
 	return h.readCookie(c, h.accessCookieName())
 }
 
-func (h *Handler) readCookie(c *gin.Context, name string) string {
+func (h *AuthHandler) readCookie(c *gin.Context, name string) string {
 	cookies := c.Request.CookiesNamed(name)
 	if len(cookies) != 1 {
 		return ""
@@ -154,7 +155,7 @@ func (h *Handler) readCookie(c *gin.Context, name string) string {
 	return cookies[0].Value
 }
 
-func (h *Handler) allow(c *gin.Context, ctx context.Context, action, target string, perTarget int64) bool {
+func (h *AuthHandler) allow(c *gin.Context, ctx context.Context, action, target string, perTarget int64) bool {
 	ctx, cancel := context.WithTimeout(ctx, 750*time.Millisecond)
 	defer cancel()
 	if !h.checkLimit(c, ctx, action+":ip", c.ClientIP(), 120, time.Minute) {
@@ -167,7 +168,7 @@ func (h *Handler) allow(c *gin.Context, ctx context.Context, action, target stri
 	return h.checkLimit(c, ctx, action+":target", normalized, perTarget, 15*time.Minute)
 }
 
-func (h *Handler) checkLimit(
+func (h *AuthHandler) checkLimit(
 	c *gin.Context, ctx context.Context, scope, value string, maximum int64, window time.Duration,
 ) bool {
 	if h.rateLimiter == nil {

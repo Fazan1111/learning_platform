@@ -17,7 +17,10 @@ func TestLoopbackOriginsMatch(t *testing.T) {
 		{name: "different port", configured: "http://localhost:3000", requested: "http://localhost:8080", want: false},
 		{name: "different scheme", configured: "http://localhost:3000", requested: "https://localhost:3000", want: false},
 		{name: "non-loopback configured", configured: "https://app.example.com", requested: "https://localhost", want: false},
-		{name: "non-loopback requested", configured: "http://localhost:3000", requested: "http://example.com:3000", want: false},
+		{
+			name: "non-loopback requested", configured: "http://localhost:3000",
+			requested: "http://example.com:3000", want: false,
+		},
 		{name: "path rejected", configured: "http://localhost:3000", requested: "http://localhost:3000/path", want: false},
 	}
 
@@ -34,7 +37,7 @@ func TestLoopbackOriginsMatch(t *testing.T) {
 func TestFetchSiteAllowed(t *testing.T) {
 	t.Parallel()
 
-	h := &Handler{origin: "http://localhost:3000"}
+	h := &AuthHandler{origin: "http://localhost:3000"}
 	if !h.fetchSiteAllowed("same-site", "http://127.0.0.1:3000") {
 		t.Fatal("same-site loopback alias should be allowed")
 	}

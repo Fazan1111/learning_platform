@@ -63,7 +63,7 @@ func testPublishedCatalog(t *testing.T, ctx context.Context, orm *gorm.DB) {
 	}
 
 	ok := func(context.Context) error { return nil }
-	router, err := routers.New(false, ok, ok, routers.WithPublicCatalog(orm))
+	router, err := routers.NewRouter(false, ok, ok, routers.ModuleDependencies{Database: orm})
 	if err != nil {
 		t.Fatal(err)
 	}

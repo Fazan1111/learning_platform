@@ -11,7 +11,7 @@ import (
 
 // Health handles liveness and readiness HTTP requests.
 type Health struct {
-	service service.Health
+	service service.HealthService
 }
 
 // StatusResponse is the health value inside the shared success envelope.
@@ -20,7 +20,7 @@ type StatusResponse struct {
 }
 
 // NewHealth constructs the health handler.
-func NewHealth(healthService service.Health) Health {
+func NewHealth(healthService service.HealthService) Health {
 	return Health{service: healthService}
 }
 

@@ -10,12 +10,14 @@ func TestAuthConfiguration(t *testing.T) {
 	t.Setenv("AUTH_ENABLED", "true")
 	t.Setenv("AUTH_SIGNING_KEY", base64.RawURLEncoding.EncodeToString([]byte(strings.Repeat("k", 32))))
 	t.Setenv("PUBLIC_BASE_URL", "https://learn.example.test")
+	t.Setenv("FIREBASE_PROJECT_ID", "aipath-test")
 
 	auth, err := LoadAuth()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !auth.Enabled || !auth.SecureCookies || auth.Origin != "https://learn.example.test" {
+	if !auth.Enabled || !auth.SecureCookies || auth.Origin != "https://learn.example.test" ||
+		auth.FirebaseProjectID != "aipath-test" {
 		t.Fatalf("unexpected auth configuration: %+v", auth)
 	}
 }

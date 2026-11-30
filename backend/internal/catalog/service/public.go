@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"errors"
 	"net/url"
 	"regexp"
@@ -10,6 +11,7 @@ import (
 	"unicode/utf8"
 
 	"aipath/backend/internal/catalog/dto"
+	catalogRepo "aipath/backend/internal/catalog/repo"
 	"aipath/backend/pkg/utils"
 )
 
@@ -27,6 +29,92 @@ var (
 
 // ErrInvalidQuery describes a malformed or unsupported public query.
 var ErrInvalidQuery = errors.New("invalid catalog request")
+
+// ErrDetailTooLarge indicates that a catalog detail exceeds its bounded response size.
+var ErrDetailTooLarge = catalogRepo.ErrDetailTooLarge
+
+// PublicCatalogRepository defines the database reads required by the public catalog service.
+type PublicCatalogRepository interface {
+	Domains(context.Context, dto.ListQuery) (dto.Page[dto.LocalizedSummary], error)
+	Domain(context.Context, dto.Identifier, string) (dto.LocalizedSummary, error)
+	Paths(context.Context, dto.ListQuery) (dto.Page[dto.Path], error)
+	Path(context.Context, dto.Identifier, string) (dto.PathDetail, error)
+	Courses(context.Context, dto.ListQuery) (dto.Page[dto.Course], error)
+	Course(context.Context, dto.Identifier, string) (dto.CourseDetail, error)
+	Lesson(context.Context, string, string) (dto.Lesson, error)
+	Examples(context.Context, dto.ListQuery) (dto.Page[dto.Example], error)
+}
+
+// PublicCatalogService defines the public catalog use cases available to HTTP handlers.
+type PublicCatalogService interface {
+	Domains(context.Context, dto.ListQuery) (dto.Page[dto.LocalizedSummary], error)
+	Domain(context.Context, dto.Identifier, string) (dto.LocalizedSummary, error)
+	Paths(context.Context, dto.ListQuery) (dto.Page[dto.Path], error)
+	Path(context.Context, dto.Identifier, string) (dto.PathDetail, error)
+	Courses(context.Context, dto.ListQuery) (dto.Page[dto.Course], error)
+	Course(context.Context, dto.Identifier, string) (dto.CourseDetail, error)
+	Lesson(context.Context, string, string) (dto.Lesson, error)
+	Examples(context.Context, dto.ListQuery) (dto.Page[dto.Example], error)
+}
+
+type publicCatalogService struct {
+	repository PublicCatalogRepository
+}
+
+var _ PublicCatalogService = (*publicCatalogService)(nil)
+
+// NewPublicCatalogService constructs the public catalog service.
+func NewPublicCatalogService(repository PublicCatalogRepository) PublicCatalogService {
+	return &publicCatalogService{repository: repository}
+}
+
+func (service *publicCatalogService) Domains(
+	ctx context.Context, listQuery dto.ListQuery,
+) (dto.Page[dto.LocalizedSummary], error) {
+	return service.repository.Domains(ctx, listQuery)
+}
+
+func (service *publicCatalogService) Domain(
+	ctx context.Context, identifier dto.Identifier, locale string,
+) (dto.LocalizedSummary, error) {
+	return service.repository.Domain(ctx, identifier, locale)
+}
+
+func (service *publicCatalogService) Paths(
+	ctx context.Context, listQuery dto.ListQuery,
+) (dto.Page[dto.Path], error) {
+	return service.repository.Paths(ctx, listQuery)
+}
+
+func (service *publicCatalogService) Path(
+	ctx context.Context, identifier dto.Identifier, locale string,
+) (dto.PathDetail, error) {
+	return service.repository.Path(ctx, identifier, locale)
+}
+
+func (service *publicCatalogService) Courses(
+	ctx context.Context, listQuery dto.ListQuery,
+) (dto.Page[dto.Course], error) {
+	return service.repository.Courses(ctx, listQuery)
+}
+
+func (service *publicCatalogService) Course(
+	ctx context.Context, identifier dto.Identifier, locale string,
+) (dto.CourseDetail, error) {
+	return service.repository.Course(ctx, identifier, locale)
+}
+
+func (service *publicCatalogService) Lesson(
+	ctx context.Context, lessonID, locale string,
+) (dto.Lesson, error) {
+	return service.repository.Lesson(ctx, lessonID, locale)
+}
+
+func (service *publicCatalogService) Examples(
+	ctx context.Context, listQuery dto.ListQuery,
+) (dto.Page[dto.Example], error) {
+	return service.repository.Examples(ctx, listQuery)
+}
 
 func ListQuery(rawQuery string, filters ...string) (dto.ListQuery, error) {
 	params, err := readParams(rawQuery, append([]string{"locale", "page", "limit"}, filters...))
