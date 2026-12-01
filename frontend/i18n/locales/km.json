@@ -32,10 +32,17 @@
     "copied": "បានចម្លង",
     "copyError": "មិនអាចចម្លងបានទេ",
     "readLesson": "អានមេរៀន",
+    "courseContents": "មាតិកាវគ្គសិក្សា",
+    "curriculum": "រៀនតាមម៉ូឌុលនីមួយៗ",
+    "module": "ម៉ូឌុលទី {number}",
+    "lessonCount": "{count} មេរៀន | {count} មេរៀន",
     "category": "ប្រភេទ",
     "filter": "ច្រោះ",
     "notFound": "រកមិនឃើញទំព័រនេះទេ។",
-    "navigation": "ការរុករកមេរៀន"
+    "navigation": "ការរុករកមេរៀន",
+    "courseLessons": "មេរៀនក្នុងវគ្គសិក្សា",
+    "currentLesson": "កំពុងរៀន",
+    "lessonPosition": "មេរៀនទី {current} ក្នុងចំណោម {total}"
   },
   "auth": {
     "login": "ចូលគណនី",

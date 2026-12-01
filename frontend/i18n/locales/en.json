@@ -32,10 +32,17 @@
     "copied": "Copied",
     "copyError": "Could not copy",
     "readLesson": "Read lesson",
+    "courseContents": "Course contents",
+    "curriculum": "Learn module by module",
+    "module": "Module {number}",
+    "lessonCount": "{count} lesson | {count} lessons",
     "category": "Category",
     "filter": "Filter",
     "notFound": "This page was not found.",
-    "navigation": "Lesson navigation"
+    "navigation": "Lesson navigation",
+    "courseLessons": "Course lessons",
+    "currentLesson": "Current",
+    "lessonPosition": "Lesson {current} of {total}"
   },
   "auth": {
     "login": "Sign in",

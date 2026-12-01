@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { LessonDetail } from '~/types/api';
+import type { Course, LessonDetail, ModuleSummary } from '~/types/api';
 
 const { t, n } = useI18n();
 const route = useRoute();
@@ -10,6 +10,10 @@ const { data, pending, error, refresh } = await useCatalogRequest<LessonDetail>(
 if (error.value?.statusCode === 404) {
   throw createError({ statusCode: 404, statusMessage: t('catalog.notFound') });
 }
+const courseRequest = data.value
+  ? await useCatalogRequest<Course & { modules: ModuleSummary[] }>(`courses/${encodeURIComponent(data.value.courseId)}`)
+  : null;
+const modules = computed(() => courseRequest?.data.value?.modules ?? []);
 useSeoMeta({ title: () => data.value?.title, description: () => data.value?.summary });
 </script>
 
@@ -17,25 +21,34 @@ useSeoMeta({ title: () => data.value?.title, description: () => data.value?.summ
   <main class="page-shell">
     <CatalogStatus :pending="pending" :failed="!!error" @retry="refresh()" />
     <div v-if="data && !error" class="lesson-layout">
-      <article class="card lesson-article space-y-6">
-        <NuxtLink :to="localePath(`/courses/${data.courseId}`)" class="font-semibold text-green-800 underline">{{
-          t('catalog.course')
-        }}</NuxtLink>
-        <UiPageHeader :title="data.title" :description="data.summary" />
-        <div class="lesson-meta">
-          <span>{{ t('catalog.minutes', { count: n(data.estimatedMinutes) }) }}</span>
+      <article :lang="data.resolvedLocale" class="card lesson-article">
+        <header class="lesson-hero">
+          <NuxtLink :to="localePath(`/courses/${data.courseId}`)" class="lesson-breadcrumb">
+            <span aria-hidden="true">←</span>
+            <span>{{ t('catalog.course') }}</span>
+          </NuxtLink>
+          <UiPageHeader class="lesson-page-header" :title="data.title" :description="data.summary" />
+          <div class="lesson-meta">
+            <span>{{ t('catalog.minutes', { count: n(data.estimatedMinutes) }) }}</span>
+          </div>
+        </header>
+        <div class="lesson-body space-y-8">
+          <LessonCourseOutline v-if="modules.length" :modules="modules" :lesson-id="data.id" variant="mobile" />
+          <CatalogFallback :resolved-locale="data.resolvedLocale" />
+          <LessonMarkdown :body="data.body" />
+          <section v-if="data.examples.length" class="lesson-examples space-y-4">
+            <h2 class="section-title">{{ t('catalog.examples') }}</h2>
+            <LessonExample v-for="example in data.examples" :key="example.id" :example="example" />
+          </section>
+          <LessonActions :lesson-id="data.id" />
+          <LessonSignIn />
+          <LessonNavigation v-if="modules.length" :modules="modules" :lesson-id="data.id" />
         </div>
-        <CatalogFallback :resolved-locale="data.resolvedLocale" />
-        <LessonMarkdown :body="data.body" />
-        <section v-if="data.examples.length" class="space-y-4">
-          <h2 class="section-title">{{ t('catalog.examples') }}</h2>
-          <LessonExample v-for="example in data.examples" :key="example.id" :example="example" />
-        </section>
-        <LessonActions :lesson-id="data.id" />
-        <LessonSignIn />
-        <LessonNavigation :course-id="data.courseId" :lesson-id="data.id" />
       </article>
-      <aside class="space-y-4 lg:sticky lg:top-28"><ProgressSummary :course-id="data.courseId" /></aside>
+      <aside class="lesson-sidebar space-y-4">
+        <LessonCourseOutline v-if="modules.length" :modules="modules" :lesson-id="data.id" variant="desktop" />
+        <ProgressSummary :course-id="data.courseId" />
+      </aside>
     </div>
   </main>
 </template>

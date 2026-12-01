@@ -32,10 +32,17 @@
     "copied": "Disalin",
     "copyError": "Tidak dapat menyalin",
     "readLesson": "Baca pelajaran",
+    "courseContents": "Kandungan kursus",
+    "curriculum": "Belajar mengikut modul",
+    "module": "Modul {number}",
+    "lessonCount": "{count} pelajaran | {count} pelajaran",
     "category": "Kategori",
     "filter": "Tapis",
     "notFound": "Halaman ini tidak ditemui.",
-    "navigation": "Navigasi pelajaran"
+    "navigation": "Navigasi pelajaran",
+    "courseLessons": "Pelajaran kursus",
+    "currentLesson": "Semasa",
+    "lessonPosition": "Pelajaran {current} daripada {total}"
   },
   "auth": {
     "login": "Log masuk",

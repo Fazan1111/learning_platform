@@ -21,7 +21,7 @@ watch(
 );
 
 useHead(() => ({
-  htmlAttrs: localeHead.value.htmlAttrs,
+  htmlAttrs: { ...localeHead.value.htmlAttrs, dir: currentLocale.value?.dir || 'ltr' },
   bodyAttrs: { 'data-hydrated': hydrated.value ? 'true' : 'false' },
   link: localeHead.value.link,
   meta: localeHead.value.meta,

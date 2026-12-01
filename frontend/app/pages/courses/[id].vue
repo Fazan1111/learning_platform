@@ -19,13 +19,7 @@ useSeoMeta({ title: () => data.value?.title, description: () => data.value?.summ
       <UiPageHeader :title="data.title" :description="data.summary" :eyebrow="t('catalog.courses')" />
       <CatalogFallback :resolved-locale="data.resolvedLocale" />
       <ProgressSummary :course-id="data.id" />
-      <UiAppCard v-for="module in data.modules" :key="module.id" as="section" class="space-y-4">
-        <h2 class="section-title">{{ module.title }}</h2>
-        <p class="text-stone-600">{{ module.summary }}</p>
-        <CatalogFallback :resolved-locale="module.resolvedLocale" />
-        <CatalogItems :items="module.lessons" resource="lessons" use-id />
-      </UiAppCard>
-      <p v-if="!data.modules.length">{{ t('catalog.empty') }}</p>
+      <CourseCurriculum :modules="data.modules" />
     </template>
   </main>
 </template>

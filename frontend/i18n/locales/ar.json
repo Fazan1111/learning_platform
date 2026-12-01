@@ -32,10 +32,17 @@
     "copied": "تم النسخ",
     "copyError": "تعذّر النسخ",
     "readLesson": "اقرأ الدرس",
+    "courseContents": "محتويات الدورة",
+    "curriculum": "تعلّم وحدة تلو الأخرى",
+    "module": "الوحدة {number}",
+    "lessonCount": "{count} درس | {count} دروس",
     "category": "الفئة",
     "filter": "تصفية",
     "notFound": "لم يُعثر على هذه الصفحة.",
-    "navigation": "التنقل بين الدروس"
+    "navigation": "التنقل بين الدروس",
+    "courseLessons": "دروس الدورة",
+    "currentLesson": "الحالي",
+    "lessonPosition": "الدرس {current} من {total}"
   },
   "auth": {
     "login": "تسجيل الدخول",

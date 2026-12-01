@@ -12,6 +12,7 @@ const labels = {
 const lessonId = '77813273-91e1-4a50-bf53-773fdf470007';
 const courseId = '77813273-91e1-4a50-bf53-773fdf470005';
 const moduleId = '77813273-91e1-4a50-bf53-773fdf470006';
+const secondModuleId = '77813273-91e1-4a50-bf53-773fdf470010';
 const csrfToken = 'e2e-csrf-token';
 const profile = {
   id: '77813273-91e1-4a50-bf53-773fdf470009',
@@ -172,13 +173,46 @@ createServer(async (request, response) => {
           resolvedLocale,
           lessons: [summary],
         },
+        {
+          id: secondModuleId,
+          slug: 'next-module',
+          title: 'Build confidence',
+          summary: 'Apply what you learned',
+          resolvedLocale,
+          lessons: [
+            {
+              ...summary,
+              id: '77813273-91e1-4a50-bf53-773fdf470011',
+              slug: 'practice-lesson',
+              title: 'Practice lesson',
+              estimatedMinutes: 8,
+            },
+          ],
+        },
       ],
     },
     [`/api/v1/lessons/${lessonId}`]: {
       ...summary,
       courseId,
       moduleId,
-      body: '## Fixture heading\n\n<img src=placeholder>\n\n[Unsafe](javascript:example)',
+      body: [
+        '## Fixture heading',
+        '',
+        'A paragraph wrapped across',
+        'two source lines.',
+        '',
+        '### Useful details',
+        '',
+        '- First point',
+        '- Second point',
+        '',
+        '1. First step',
+        '2. Second step',
+        '',
+        '<img src=placeholder>',
+        '',
+        '[Unsafe](javascript:example)',
+      ].join('\n'),
       examples: [
         {
           id: '77813273-91e1-4a50-bf53-773fdf470008',
